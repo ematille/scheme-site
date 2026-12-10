@@ -111,3 +111,10 @@ The frumious Bandersnatch!"` },
     .then(([d, x]) => { engine = SchemeEngine.makeEngine(d, x); document.body.classList.add('ready'); views.forEach((v) => v.render()); })
     .catch(() => {});
 })();
+// Visitors who can't run the Mac app (Windows, Linux, phones, tablets) see the browser version as the main button.
+(function () {
+  const mac = /Macintosh|Mac OS X/.test(navigator.userAgent) && !(navigator.maxTouchPoints > 1);
+  const cta = document.querySelector('.cta'); if (mac || !cta) return;
+  const b = cta.querySelectorAll('.btn'); if (b.length < 2) return;
+  b[0].classList.add('ghost'); b[1].classList.remove('ghost'); b[1].style.order = '-1';
+})();
