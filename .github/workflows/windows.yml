@@ -1,0 +1,92 @@
+# Builds Scheme for Windows. On a published release it attaches Scheme-windows-setup.exe to that release,
+# so every release carries both the Mac zip and the Windows installer. Pushes and manual runs keep the
+# installer as a downloadable artifact of the run instead.
+name: Windows app
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+  push:
+    paths:
+      - 'windows/**'
+      - 'app/**'
+      - 'engine.js'
+      - 'cmudict.bin'
+      - 'extras.json'
+      - '.github/workflows/windows.yml'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: windows-${{ github.ref }}-${{ github.event_name }}
+  cancel-in-progress: ${{ github.event_name == 'push' }}
+
+jobs:
+  build:
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: windows/package-lock.json
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: windows
+
+      - name: Tests
+        run: |
+          node test/pairs.test.js > /dev/null
+          node test/rhythm.test.js
+          node app/test/lib.test.js
+          node app/test/filestore.test.js
+          (cd windows && cargo test -p notesfs)
+
+      - name: Version
+        id: version
+        env:
+          TAG: ${{ github.event.release.tag_name }}
+        run: |
+          if [ -n "$TAG" ]; then echo "value=${TAG#v}" >> "$GITHUB_OUTPUT"; else echo "value=0.0.0" >> "$GITHUB_OUTPUT"; fi
+
+      - name: Build
+        working-directory: windows
+        env:
+          VERSION: ${{ steps.version.outputs.value }}
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+        run: |
+          npm ci --no-audit --no-fund
+          node build-web.mjs
+          if [ -n "$TAURI_SIGNING_PRIVATE_KEY" ]; then
+            config="{\"version\":\"$VERSION\",\"bundle\":{\"createUpdaterArtifacts\":true}}"
+          else
+            config="{\"version\":\"$VERSION\"}"
+          fi
+          npx tauri build --config "$config"
+          cp target/release/bundle/nsis/*-setup.exe ../Scheme-windows-setup.exe
+          ls -la target/release/bundle/nsis
+
+      - name: Attach to the release
+        if: github.event_name == 'release'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.event.release.tag_name }}
+        run: gh release upload "$TAG" Scheme-windows-setup.exe --clobber --repo "$GITHUB_REPOSITORY"
+
+      - name: Keep as a run artifact
+        if: github.event_name != 'release'
+        uses: actions/upload-artifact@v4
+        with:
+          name: Scheme-windows-setup
+          path: Scheme-windows-setup.exe
