@@ -404,6 +404,20 @@ function init() {
   addEventListener('dragover', (e) => e.preventDefault()); addEventListener('drop', (e) => { e.preventDefault(); if (e.dataTransfer.files.length) importFiles([...e.dataTransfer.files]); });
   applyTheme(); showBackupInfo();
 }
+// Windows app: a few seconds after launch, offer a newer version if GitHub has one. Quiet when offline.
+function offerUpdate() {
+  TAURI.core.invoke('check_update').then((version) => {
+    if (!version) return;
+    const bar = document.createElement('div'); bar.className = 'updatebar'; bar.setAttribute('role', 'status');
+    bar.innerHTML = `<span>Scheme ${esc(version)} is ready.</span><button>Restart to update</button>`;
+    bar.querySelector('button').onclick = async (e) => {
+      e.target.disabled = true; e.target.textContent = 'Updating…';
+      await saveOpenNote(); leaving = true;
+      TAURI.core.invoke('install_update').catch(() => { leaving = false; bar.remove(); toast('The update could not be installed'); });
+    };
+    document.body.appendChild(bar);
+  }).catch(() => {});
+}
 async function boot() {
   init();
   notes = await Store.allNotes();
@@ -416,6 +430,7 @@ async function boot() {
   try { const [d, x] = await Promise.all([fetch('../cmudict.bin').then((r) => r.arrayBuffer()), fetch('../extras.json').then((r) => r.json())]); engine = SchemeEngine.makeEngine(d, x); render(); } catch (e) { $('meta').textContent = 'The rhyme engine could not load.'; }
   if (!NATIVE && 'serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => {});
   navigator.storage && navigator.storage.persist && navigator.storage.persist();
+  if (NATIVE) setTimeout(offerUpdate, 5000);
 }
 boot();
 })();

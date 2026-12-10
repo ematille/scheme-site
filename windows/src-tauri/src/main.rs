@@ -7,6 +7,7 @@ use std::sync::Mutex;
 use tauri::{AppHandle, Manager, State};
 use tauri_plugin_dialog::DialogExt;
 use tauri_plugin_opener::OpenerExt;
+use tauri_plugin_updater::UpdaterExt;
 
 struct NotesRoot(Mutex<PathBuf>);
 
@@ -95,6 +96,21 @@ async fn save_file(app: AppHandle, name: String, bytes: Vec<u8>) -> Result<bool,
     Ok(true)
 }
 
+/// The newer version waiting on GitHub, if there is one. Errors (offline, no release yet) read as none.
+#[tauri::command]
+async fn check_update(app: AppHandle) -> Option<String> {
+    let update = app.updater().ok()?.check().await.ok()??;
+    Some(update.version)
+}
+
+/// Downloads and installs the newer version, then restarts Scheme on it.
+#[tauri::command]
+async fn install_update(app: AppHandle) -> Result<(), String> {
+    let update = app.updater().map_err(|e| e.to_string())?.check().await.map_err(|e| e.to_string())?.ok_or("no update")?;
+    update.download_and_install(|_, _| {}, || {}).await.map_err(|e| e.to_string())?;
+    app.restart();
+}
+
 fn main() {
     tauri::Builder::default()
         .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
@@ -106,6 +122,7 @@ fn main() {
         .plugin(tauri_plugin_window_state::Builder::default().build())
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_opener::init())
+        .plugin(tauri_plugin_updater::Builder::new().build())
         .setup(|app| {
             let root = initial_root(app.handle());
             std::fs::create_dir_all(&root)?;
@@ -113,7 +130,7 @@ fn main() {
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
-            fs_list, fs_read, fs_write, fs_rename, fs_remove, notes_root, pick_notes_root, open_notes_root, save_file
+            fs_list, fs_read, fs_write, fs_rename, fs_remove, notes_root, pick_notes_root, open_notes_root, save_file, check_update, install_update
         ])
         .run(tauri::generate_context!())
         .expect("error while running Scheme");

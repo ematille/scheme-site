@@ -33,6 +33,7 @@ const bridge = () => {
     fs_remove: ({ path }) => { files.delete(k(path)); },
     notes_root: () => 'C:\\Users\\me\\Documents\\Scheme',
     open_notes_root: () => null, pick_notes_root: () => null, save_file: () => true,
+    check_update: () => '0.4.0', install_update: () => null,
   };
   window.__TAURI__ = {
     core: { invoke: async (cmd, args) => { window.__calls.push(cmd); if (!cmds[cmd]) throw 'unknown command ' + cmd; return cmds[cmd](args || {}); } },
@@ -60,6 +61,11 @@ try {
   assert.match(await page.textContent('#list'), /Fresh/, 'a file added outside shows up on focus');
   await page.click('#setBtn'); assert.match(await page.textContent('#dlgBody'), /Documents\\Scheme/, 'settings show the notes folder');
   assert.match(await page.textContent('#dlgBody'), /Scheme for Windows/, 'about names the Windows app');
+  await page.keyboard.press('Escape');
+  await page.waitForSelector('.updatebar', { timeout: 8000 });
+  assert.match(await page.textContent('.updatebar'), /Scheme 0\.4\.0 is ready/, 'a waiting update is offered');
+  await page.click('.updatebar button'); await page.waitForTimeout(200);
+  assert.ok((await page.evaluate(() => window.__calls)).includes('install_update'), 'restart installs the update');
   assert.deepStrictEqual(errors, [], 'no errors in the app');
   await ctx.close();
 

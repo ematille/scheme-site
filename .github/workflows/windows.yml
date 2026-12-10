@@ -75,6 +75,7 @@ jobs:
           fi
           npx tauri build --config "$config"
           cp target/release/bundle/nsis/*-setup.exe ../Scheme-windows-setup.exe
+          if ls target/release/bundle/nsis/*-setup.exe.sig > /dev/null 2>&1; then cp target/release/bundle/nsis/*-setup.exe.sig ../Scheme-windows-setup.exe.sig; fi
           ls -la target/release/bundle/nsis
 
       - name: Attach to the release
@@ -82,7 +83,21 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ github.event.release.tag_name }}
-        run: gh release upload "$TAG" Scheme-windows-setup.exe --clobber --repo "$GITHUB_REPOSITORY"
+        run: |
+          files=(Scheme-windows-setup.exe)
+          # With the updater key set, also publish latest.json, which installed copies read to find this version.
+          if [ -f Scheme-windows-setup.exe.sig ]; then
+            node -e '
+              const fs = require("fs"), [tag, repo] = process.argv.slice(1);
+              fs.writeFileSync("latest.json", JSON.stringify({
+                version: tag.replace(/^v/, ""), pub_date: new Date().toISOString(),
+                notes: "See https://github.com/" + repo + "/releases/tag/" + tag,
+                platforms: { "windows-x86_64": { signature: fs.readFileSync("Scheme-windows-setup.exe.sig", "utf8").trim(),
+                  url: "https://github.com/" + repo + "/releases/download/" + tag + "/Scheme-windows-setup.exe" } },
+              }, null, 2));' "$TAG" "$GITHUB_REPOSITORY"
+            files+=(latest.json)
+          fi
+          gh release upload "$TAG" "${files[@]}" --clobber --repo "$GITHUB_REPOSITORY"
 
       - name: Keep as a run artifact
         if: github.event_name != 'release'
