@@ -122,9 +122,11 @@ let renderTimer;
 function render() {
   if (!current) return;
   const text = $('body').value; analysis = analyze(text);
+  $('body').placeholder = current.kind === 'song' ? 'Start writing. Words that sound alike get the same color.' : 'Start writing.';
   $('back').innerHTML = marks(text, analysis, isDark()) + '\n'; $('front').innerHTML = veil(text, analysis) + '\n';
   const m = $('meta');
-  if (current.kind === 'song' && analysis) { const s = analysis.stats; m.textContent = `${s.lines} lines · ${s.families} rhyme ${s.families === 1 ? 'family' : 'families'} · ${Math.round(s.density * 100)}% of words rhyme`; }
+  if (!text.trim()) m.textContent = '';
+  else if (current.kind === 'song' && analysis) { const s = analysis.stats; m.textContent = `${s.lines} lines · ${s.families} rhyme ${s.families === 1 ? 'family' : 'families'} · ${Math.round(s.density * 100)}% of words rhyme`; }
   else if (current.kind === 'song' && !engine) m.textContent = 'Loading the rhyme engine…';
   else { const w = (text.match(/\S+/g) || []).length; m.textContent = `${w} ${w === 1 ? 'word' : 'words'}`; }
   rhythmRender(); syncScroll();
@@ -291,6 +293,7 @@ function noteMenu(anchor) {
 }
 function init() {
   rhythmInit();
+  { const g = $('getapp'); if (settings.macNote !== false && /Macintosh|Mac OS X/.test(navigator.userAgent) && !(navigator.maxTouchPoints > 1)) g.hidden = false; $('getappX').onclick = () => { g.hidden = true; settings.macNote = false; saveSettings(); }; }
   $('modeSeg').innerHTML = MODES.map(([k, l]) => `<button data-m="${k}" aria-pressed="${settings.display === k}">${l}</button>`).join('');
   $('modeSeg').onclick = (e) => { const b = e.target.closest('[data-m]'); if (!b) return; settings.display = b.dataset.m; saveSettings(); $('modeSeg').querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', x === b)); render(); };
   $('newBtn').onclick = (e) => showMenu(e.currentTarget, Object.entries(KINDS).map(([k, l]) => ({ label: 'New ' + l.toLowerCase(), run: () => newNote(k) })));
@@ -316,7 +319,7 @@ async function boot() {
   init();
   notes = await Store.allNotes();
   if (!notes.length) {
-    const n = { uid: uid(), title: 'We Wear the Mask', body: "We wear the mask that grins and lies,\nIt hides our cheeks and shades our eyes,\nThis debt we pay to human guile;\nWith torn and bleeding hearts we smile,\nAnd mouth with myriad subtleties.\nWhy should the world be over-wise,\nIn counting all our tears and sighs?\nNay, let them only see us, while\nWe wear the mask.\nWe smile, but, O great Christ, our cries\nTo thee from tortured souls arise.\nWe sing, but oh the clay is vile\nBeneath our feet, and long the mile;\nBut let the world dream otherwise,\nWe wear the mask!", isPinned: false, createdAt: Date.now(), updatedAt: Date.now(), kind: 'song', folder: '', tags: [] };
+    const n = { uid: uid(), title: '', body: '', isPinned: false, createdAt: Date.now(), updatedAt: Date.now(), kind: 'song', folder: '', tags: [] };
     notes = [n]; await Store.putNote(n);
   }
   renderFilter(); renderList(); await open(visible()[0].uid);

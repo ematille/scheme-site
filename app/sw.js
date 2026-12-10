@@ -1,4 +1,4 @@
-const V = 'scheme-app-v2';
+const V = 'scheme-app-v3';
 const FILES = ['./', 'index.html', 'app.css', 'app.js', 'lib.js', 'rhythm.js', 'store.js', '../engine.js', '../cmudict.bin', '../extras.json', '../icon.png',
   'fonts/Literata.woff2', 'fonts/Inter.woff2', 'fonts/JetBrainsMono.woff2', 'fonts/CourierPrime-Regular.woff2'];
 self.addEventListener('install', (e) => { e.waitUntil(caches.open(V).then((c) => c.addAll(FILES)).then(() => self.skipWaiting())); });
