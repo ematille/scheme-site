@@ -104,7 +104,7 @@ function marks(text, a, dark, look) {
         : `text-decoration:underline;text-decoration-color:${Palette.edge(h.color, 0.5 + 0.5 * h.strength, dark)};text-decoration-thickness:2px;text-underline-offset:3px`);
     } else if (h.near) style = `background:${dark ? 'rgba(255,255,255,.08)' : 'rgba(0,0,0,.06)'}`;
     else style = `background:${Palette.fill(h.color, h.strength, dark)}` + (look === 'bold' ? `;box-shadow:inset 0 0 0 1px ${Palette.edge(h.color, h.strength, dark)}` : '');
-    out += esc(text.slice(pos, h.start)) + `<mark style="${style}">` + esc(text.slice(h.start, h.end)) + '</mark>'; pos = h.end;
+    out += esc(text.slice(pos, h.start)) + `<mark${h.near ? '' : ` data-f="${+h.family}" data-s="${+h.start}"`} style="${style}">` + esc(text.slice(h.start, h.end)) + '</mark>'; pos = h.end;
   }
   return out + esc(text.slice(pos));
 }
@@ -121,6 +121,7 @@ function veil(text, a) {
 let renderTimer;
 function render() {
   if (!current) return;
+  hideTip();
   const text = $('body').value; analysis = analyze(text);
   $('body').placeholder = current.kind === 'song' ? 'Start writing. Words that sound alike get the same color.' : 'Start writing.';
   $('back').innerHTML = marks(text, analysis, isDark()) + '\n'; $('front').innerHTML = veil(text, analysis) + '\n';
@@ -130,6 +131,49 @@ function render() {
   else if (current.kind === 'song' && !engine) m.textContent = 'Loading the rhyme engine…';
   else { const w = (text.match(/\S+/g) || []).length; m.textContent = `${w} ${w === 1 ? 'word' : 'words'}`; }
   rhythmRender(); syncScroll();
+}
+// ---------- hover: who a rhyme belongs with ----------
+let hovKey = null, hovRaf = 0, hovPt = null;
+function hideTip() {
+  $('tip').hidden = true;
+  if (hovKey !== null) { hovKey = null; $('back').classList.remove('hv'); $('back').querySelectorAll('mark.on').forEach((m) => m.classList.remove('on')); }
+}
+function markAt(x, y) {
+  for (const m of $('back').querySelectorAll('mark[data-f]')) for (const r of m.getClientRects()) if (x >= r.left - 2 && x <= r.right + 2 && y >= r.top && y <= r.bottom) return { m, r };
+  return null;
+}
+function hoverAt(x, y) {
+  if (!analysis) return hideTip();
+  const hit = markAt(x, y); if (!hit) return hideTip();
+  const f = +hit.m.dataset.f, s = +hit.m.dataset.s, key = f + ':' + s;
+  const text = $('body').value, tip = $('tip');
+  if (hovKey !== key) {
+    hovKey = key;
+    const hs = analysis.highlights.filter((h) => h.family === f && !h.near);
+    const seen = new Set(), chips = [];
+    for (const h of hs) {
+      const t = text.slice(h.start, h.end).replace(/^[^\p{L}\p{N}']+|[^\p{L}\p{N}']+$/gu, '');
+      if (!t || seen.has(t.toLowerCase())) continue;
+      seen.add(t.toLowerCase()); chips.push({ t, cur: h.start === s, h });
+    }
+    let shown = chips.slice(0, 10); const ci = chips.findIndex((c) => c.cur);
+    if (ci >= 10) shown[9] = chips[ci];
+    const dark = isDark(), extra = Math.max(0, chips.length - 10);
+    tip.innerHTML = `<b>${chips.length === 1 ? '1 word' : chips.length + ' words rhyme'}</b><div class="chips">` +
+      shown.map((c) => `<span class="chip${c.cur ? ' cur' : ''}" style="background:${Palette.fill(c.h.color, c.h.strength, dark)}">${esc(c.t)}</span>`).join('') + '</div>' +
+      (extra ? `<small>and ${extra} more</small>` : '');
+    $('back').classList.add('hv');
+    $('back').querySelectorAll('mark[data-f]').forEach((m) => m.classList.toggle('on', +m.dataset.f === f));
+  }
+  tip.hidden = false;
+  const w = tip.offsetWidth, h = tip.offsetHeight;
+  const left = Math.max(8, Math.min(hit.r.left, innerWidth - w - 8));
+  let top = hit.r.top - h - 8; if (top < 8) top = hit.r.bottom + 8;
+  tip.style.left = left + 'px'; tip.style.top = top + 'px';
+}
+function onHover(e) {
+  hovPt = e; if (hovRaf) return;
+  hovRaf = requestAnimationFrame(() => { hovRaf = 0; hoverAt(hovPt.clientX, hovPt.clientY); });
 }
 // ---------- rhythm panel ----------
 const RH = { ctx: null, timer: null, beat: 0, next: 0, taps: [], on: false };
@@ -177,10 +221,7 @@ function rhythmInit() {
   $('rTap').onclick = () => { RH.taps.push(performance.now()); const b = Rhythm.tapTempo(RH.taps); if (b) { settings.bpm = Rhythm.clampBpm(b); $('rBpm').value = settings.bpm; saveSettings(); rhythmRender(); } };
 }
 // The textarea grows to fit its text and the .ed box scrolls, so the color layers move natively with it.
-function fit() {
-  const b = $('body'), ed = $('ed'), top = ed.scrollTop;
-  b.style.height = '0px'; b.style.height = Math.max(b.scrollHeight, ed.clientHeight) + 'px'; ed.scrollTop = top;
-}
+function fit() { $('edin').style.minHeight = $('ed').clientHeight + 'px'; }
 function syncScroll() { fit(); }
 const renderSoon = () => { clearTimeout(renderTimer); renderTimer = setTimeout(render, 60); };
 
@@ -307,7 +348,7 @@ function init() {
   $('menuBtn').onclick = () => $('side').classList.toggle('open');
   $('search').oninput = (e) => { query = e.target.value; renderList(); }; $('filter').onchange = (e) => { filter = e.target.value; renderList(); };
   $('list').onclick = (e) => { const li = e.target.closest('li[data-id]'); if (li) open(li.dataset.id); };
-  $('title').oninput = touch; $('body').oninput = () => { touch(); renderSoon(); }; new ResizeObserver(() => fit()).observe($('ed'));
+  $('title').oninput = touch; $('body').oninput = () => { touch(); renderSoon(); }; new ResizeObserver(() => fit()).observe($('ed')); $('body').addEventListener('mousemove', onHover); $('body').addEventListener('mouseleave', hideTip); $('ed').addEventListener('scroll', hideTip, { passive: true }); $('body').addEventListener('keydown', hideTip);
   $('backupBtn').onclick = backup; $('importBtn').onclick = () => $('fileIn').click();
   $('fileIn').onchange = (e) => { importFiles([...e.target.files]); e.target.value = ''; };
   addEventListener('keydown', (e) => {

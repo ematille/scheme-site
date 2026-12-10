@@ -82,8 +82,9 @@ The frumious Bandersnatch!"` },
       meta.textContent = r.stats.lines ? `${r.stats.lines} lines · ${f} rhyme ${f === 1 ? 'family' : 'families'}` + (opts.showScheme && r.scheme.text ? ` · ${r.scheme.text}` : '') : 'Type or paste anything';
     }
     // The textarea grows to its text and the editor box scrolls, so the colors and gutter can't lag behind.
-    const ed = root.querySelector('.ed');
-    function fit() { const top = ed.scrollTop; ta.style.height = '0px'; ta.style.height = Math.max(ta.scrollHeight, ed.clientHeight) + 'px'; ed.scrollTop = top; }
+    const ed = root.querySelector('.ed'), tp = root.querySelector('.tp');
+    // The colored copy of the text sits in normal flow and sets the height; the textarea lies over it. Only the empty space below needs filling.
+    function fit() { tp.style.minHeight = ed.clientHeight + 'px'; }
     function sync() { back.scrollLeft = ta.scrollLeft; }
     function show(key) {
       if (v.key === 'own') v.own = ta.value;
