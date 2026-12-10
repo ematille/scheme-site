@@ -28,7 +28,7 @@ Scheme is a notebook that finds every rhyme as you write and gives each rhyme fa
 2. Drag Scheme to Applications.
 3. Right-click it and choose Open. If macOS blocks it, go to System Settings, Privacy & Security and click Open Anyway.
 
-Requires macOS 14 or later, on Apple Silicon or Intel. The app isn't notarized yet, which is why macOS asks for the extra step.
+Requires macOS 14 or later. It has been tested on Apple Silicon Macs; it should also run on Intel Macs, but that hasn't been tested yet. The app isn't notarized yet, which is why macOS asks for the extra step.
 
 ## Windows, Linux and Chromebook
 

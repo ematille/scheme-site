@@ -54,6 +54,7 @@ h1{font:600 clamp(40px,7vw,68px)/1.04 Fraunces,Georgia,serif;letter-spacing:-.02
 .fine{text-align:center;color:var(--sub);font-size:13px;margin:6px 0 40px}
 @media(max-width:820px){.side{width:150px}.side small{display:none}}
 @media(max-width:640px){.app-mac{width:100%}.app-phone{display:none}.mbody{height:440px;flex-direction:column}.side{width:auto;display:flex;gap:6px;overflow-x:auto;border-right:0;border-bottom:1px solid #0001;padding:8px;flex:none}.sidehead{display:none}.side button{width:auto;white-space:nowrap;margin:0;background:#e9e3d1;padding:6px 12px;border-radius:999px}.side button[aria-current=true]{background:#d9d1b8}.side small{display:none}.page{padding:16px 18px 0}.ed{font-size:16px}.gut{line-height:26.4px}.stage{padding-bottom:0}}
+.more{max-width:760px;margin:56px auto 0;padding:0 20px}.more h2{font-size:26px;margin:0 0 10px}.more p,.more li{color:var(--sub);font-size:17px;line-height:1.55}.more ul{padding-left:20px;margin:8px 0 0}.more a{color:inherit}.more .btns{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
 footer{text-align:center;color:var(--sub);font-size:15px;padding:56px 0 40px}footer a{color:inherit}
 </style>
 <div class="wrap">
@@ -62,7 +63,7 @@ footer{text-align:center;color:var(--sub);font-size:15px;padding:56px 0 40px}foo
 <h1>Write. See every <span class="hl a">rhyme</span> <span class="hl b">light up</span>.</h1>
 <p class="lead">Hear your words in color.</p>
 <p class="note" style="margin-top:-8px;margin-bottom:22px;font-size:16px">Your words, your voice. Tools that help you write, not tools that write for you.</p>
-<div class="cta"><a class="btn" href="https://github.com/yersty/scheme-site/releases/latest/download/Scheme-mac.zip">Download</a><a class="btn ghost" href="https://ko-fi.com/ematille">&#9829; Support on Ko-fi</a><span>Free for Mac · macOS 14 or later · iPhone and iPad coming<br>On Windows, Linux or a Chromebook? <a href="app/" style="color:inherit">Open Scheme in your browser</a></span></div>
+<div class="cta"><a class="btn" href="https://github.com/yersty/scheme-site/releases/latest/download/Scheme-mac.zip">Download</a><a class="btn ghost" href="https://ko-fi.com/ematille">&#9829; Support on Ko-fi</a><span>Free for Mac · macOS 14 or later · iPhone and iPad coming<br><small>Tested on Apple silicon Macs. It should also run on Intel Macs, but I haven't been able to test that yet.</small><br>On Windows, Linux or a Chromebook? <a href="app/" style="color:inherit">Open Scheme in your browser</a></span></div>
 </div>
 <div class="stage" id="try">
 <div class="app-mac" data-start="mask">
@@ -87,7 +88,22 @@ footer{text-align:center;color:var(--sub);font-size:15px;padding:56px 0 40px}foo
 <div class="card"><h3>Sounds like</h3><p>Type a name or word and get phrases that sound like it, for punchlines and wordplay.</p></div>
 <div class="card"><h3>Private by design</h3><p>No account, no ads, no tracking. Your notes stay on your device, and Face ID can lock them.</p></div>
 </div>
-<footer><a href="https://github.com/yersty/scheme-site#install-mac">Help opening</a> · <a href="https://ko-fi.com/ematille">Support Scheme</a> · <a href="privacy.html">Privacy</a> · <a href="mailto:hello@ematille.com">Contact</a></footer>
+<section class="more" id="feedback">
+<h2>Tell me what to build next</h2>
+<p>Scheme is made by one person, and the people who write with it should steer it. If a rhyme was missed, two words were grouped that shouldn't be, or a feature would make you use it every day, say so. Honest criticism helps most.</p>
+<div class="btns"><a class="btn" href="https://github.com/yersty/scheme-site/issues/new">Share feedback or report a bug</a><a class="btn ghost" href="mailto:hello@ematille.com">Email me</a></div>
+</section>
+<section class="more" id="roadmap">
+<h2>Roadmap</h2>
+<ul>
+<li><b>Now:</b> Mac app, web app for Windows, Linux and Chromebook, local-only notes, rhyme colors, rhyme scheme, tools for finding rhymes.</li>
+<li><b>Next:</b> fixes and rhyme accuracy based on your feedback.</li>
+<li><b>When the Apple Developer fee is covered:</b> a signed and notarized Mac app that opens without extra steps, then iPhone and iPad with iCloud sync.</li>
+</ul>
+<p>The Mac app isn't notarized yet, because that needs Apple's $99 yearly developer membership. It's the one thing standing between Scheme and an easier install, and it's what the Ko-fi tips are for. No pressure: trying it and telling me what you think helps just as much. The browser version needs no install at all.</p>
+<div class="btns"><a class="btn ghost" href="https://ko-fi.com/ematille">&#9829; Support on Ko-fi</a></div>
+</section>
+<footer><a href="https://github.com/yersty/scheme-site#install-mac">Help opening</a> · <a href="https://ko-fi.com/ematille">Support Scheme</a> · <a href="#feedback">Feedback</a> · <a href="#roadmap">Roadmap</a> · <a href="privacy.html">Privacy</a> · <a href="mailto:hello@ematille.com">Contact</a></footer>
 </div>
 <script src="engine.js"></script><script src="try.js"></script>
 </html>

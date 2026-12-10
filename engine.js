@@ -93,7 +93,13 @@ function syllabify(pron) {
     codas[k] = between.slice(0, split);
     onsets[k + 1] = between.slice(split);
   }
-  return vi.map((i, k) => ({ onset: onsets[k], nucleus: ph[i].p, coda: codas[k], stress: ph[i].s < 0 ? NONE : ph[i].s }));
+  // Before a coda R the tense/lax contrast collapses (near/hear, poor/sure, fair/air): CMU splits these inconsistently.
+  const PRE_R = new Map([[P.IY, P.IH], [P.UW, P.UH], [P.EY, P.EH]]);
+  return vi.map((i, k) => {
+    let nuc = ph[i].p;
+    if (codas[k].length && codas[k][0] === P.R && PRE_R.has(nuc)) nuc = PRE_R.get(nuc);
+    return { onset: onsets[k], nucleus: nuc, coda: codas[k], stress: ph[i].s < 0 ? NONE : ph[i].s };
+  });
 }
 
 // ---------- scoring ----------
@@ -134,7 +140,7 @@ function makeScorer(t) {
   const codaScore = (x, y) => {
     if (!x.length && !y.length) return 1.0;
     const [sh, lg] = x.length <= y.length ? [x, y] : [y, x];
-    const unpaired = (lg.length - sh.length) * -0.25;
+    const unpaired = (lg.length - sh.length) * -0.75;
     if (!sh.length) return unpaired / lg.length;
     return (bestPairing(sh, 0, lg, 0) + unpaired) / lg.length;
   };
@@ -672,7 +678,43 @@ function makeMatcher(resolver, tables) {
 }
 
 // ---------- families ----------
-function groupFamilies(links, tables) {
+
+// Clusters one family's members into groups that rhyme with each other. Syllables of one multisyllabic rhyme are glued into a
+// unit first (a whole rhyme is never split); units then merge best-first while their members' best matches average >= theta.
+function refineFamily(set, unitOf, byRef, matcher, theta, direct) {
+  const n = set.length;
+  const S = Array.from({ length: n }, () => new Float64Array(n));
+  for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) {
+    const a = byRef.get(set[i]), b = byRef.get(set[j]);
+    let v;
+    if (!a || !b) v = 6;
+    else if (a.wordKey === b.wordKey) v = 6;   // the same word again: always together
+    else v = matcher.pairScore(a.options, b.options);
+    const d = direct.get(set[i] < set[j] ? set[i] + ',' + set[j] : set[j] + ',' + set[i]);
+    if (d !== undefined && d > v) v = d;   // a pair the matcher linked directly keeps its link score
+    S[i][j] = S[j][i] = v;
+  }
+  const byUnit = new Map();
+  set.forEach((r, i) => { const u = unitOf(r); if (!byUnit.has(u)) byUnit.set(u, []); byUnit.get(u).push(i); });
+  let clusters = [...byUnit.values()];
+  const sim = (c1, c2) => {
+    let tot = 0;
+    for (const x of c1) for (const y of c2) tot += S[x][y];
+    return tot / (c1.length * c2.length);
+  };
+  for (;;) {
+    let bi = -1, bj = -1, best = -Infinity;
+    for (let i = 0; i < clusters.length; i++) for (let j = i + 1; j < clusters.length; j++) {
+      const v = sim(clusters[i], clusters[j]);
+      if (v > best) { best = v; bi = i; bj = j; }
+    }
+    if (bi < 0 || best < theta) break;
+    clusters[bi] = clusters[bi].concat(clusters[bj]);
+    clusters.splice(bj, 1);
+  }
+  return clusters.map(c => c.map(i => set[i]).sort((x, y) => x - y)).sort((x, y) => x[0] - y[0]);
+}
+function groupFamilies(links, tables, byRef, matcher, theta) {
   const index = new Map(), refs = [];
   const id = (r) => { if (!index.has(r)) { index.set(r, refs.length); refs.push(r); } return index.get(r); };
   const pairIDs = links.map(l => l.a.map((x, k) => [id(x), id(l.b[k])]));
@@ -683,14 +725,46 @@ function groupFamilies(links, tables) {
     const keep = Math.min(rx, ry), drop = Math.max(rx, ry);
     parent[drop] = keep; size[keep] += size[drop];
   };
-  links.forEach((l, li) => pairIDs[li].forEach(([x, y], k) => { if (l.mergeScores[k] >= tables.anchor) union(x, y); }));
-  links.forEach((l, li) => pairIDs[li].forEach(([x, y], k) => { if (l.mergeScores[k] < tables.anchor && (size[find(x)] === 1 || size[find(y)] === 1)) union(x, y); }));
-  const members = new Map();
+    links.forEach((l, li) => pairIDs[li].forEach(([x, y], k) => { if (l.mergeScores[k] >= tables.anchor) union(x, y); }));
+  const follow = new Map();   // a syllable that only attached weakly (as part of a multi-syllable match) follows its partner
+  links.forEach((l, li) => pairIDs[li].forEach(([x, y], k) => {
+    if (l.mergeScores[k] < tables.anchor && (size[find(x)] === 1 || size[find(y)] === 1)) {
+      const xSingle = size[find(x)] === 1;
+      union(x, y);
+      if (l.a.length >= 2 || l.pairScores[k] >= tables.anchor) { const [sId, pId] = xSingle ? [x, y] : [y, x]; if (!follow.has(sId)) follow.set(sId, pId); }
+    }
+  }));
+  const gparent = refs.map((_, i) => i);
+  const gfind = (x) => { while (gparent[x] !== x) { gparent[x] = gparent[gparent[x]]; x = gparent[x]; } return x; };
+  const gunion = (x, y) => { const rx = gfind(x), ry = gfind(y); if (rx !== ry) gparent[Math.max(rx, ry)] = Math.min(rx, ry); };
+  links.forEach((l, li) => { if (l.a.length < 2) return; pairIDs[li].forEach(([x, y], k) => { if (l.mergeScores[k] < tables.anchor) return; gunion(x, y); if (k > 0 && l.mergeScores[k - 1] >= tables.anchor) { gunion(x, pairIDs[li][k - 1][0]); gunion(y, pairIDs[li][k - 1][1]); } }); });
+  const direct = new Map();
+  links.forEach((l, li) => l.a.forEach((x, k) => { const y = l.b[k]; const key = x < y ? x + ',' + y : y + ',' + x; if ((direct.get(key) ?? -Infinity) < l.pairScores[k]) direct.set(key, l.pairScores[k]); }));
+  let members = new Map();
   refs.forEach((r, i) => { const root = find(i); if (!members.has(root)) members.set(root, []); members.get(root).push(r); });
+  // Single-link chaining can join families that only touch through one ambiguous syllable. Split each family back into
+  // groups whose members rhyme with each other on average (average-linkage clustering over the family's own members).
+  const cluster = new Map();   // ref -> cluster key
+  if (byRef && matcher && theta != null) {
+    const refined = new Map();
+    for (const [root, set] of members) {
+      if (set.length < 3) { refined.set(root, set); set.forEach(r => cluster.set(r, root)); continue; }
+      const inSet = new Set(set);
+      const resolve = (id) => { let n = 0; while (follow.has(id) && n++ < 8) id = follow.get(id); return id; };
+      const followers = set.filter(r => follow.has(index.get(r)) && inSet.has(refs[resolve(index.get(r))]) && refs[resolve(index.get(r))] !== r);
+      const fset = new Set(followers);
+      const core = set.filter(r => !fset.has(r));
+      const parts = core.length >= 3 ? refineFamily(core, (r) => gfind(index.get(r)), byRef, matcher, theta, direct) : [core];
+      for (const f of followers) { const target = refs[resolve(index.get(f))]; const part = parts.find(pp => pp.includes(target)); if (part) part.push(f); }
+      parts.forEach((part, pi) => { part.sort((a, b) => a - b); const key = root * 4096 + pi; refined.set(key, part); part.forEach(r => cluster.set(r, key)); });
+    }
+    members = refined;
+  } else for (const [root, set] of members) set.forEach(r => cluster.set(r, root));
   const sum = new Map(), cnt = new Map();
-  links.forEach((l, li) => pairIDs[li].forEach(([x], k) => {
-    const root = find(x);
-    sum.set(root, (sum.get(root) || 0) + l.pairScores[k]); cnt.set(root, (cnt.get(root) || 0) + 1);
+  links.forEach((l, li) => pairIDs[li].forEach(([x, y], k) => {
+    const cx = cluster.get(refs[x]), cy = cluster.get(refs[y]);
+    if (cx !== cy) return;
+    sum.set(cx, (sum.get(cx) || 0) + l.pairScores[k]); cnt.set(cx, (cnt.get(cx) || 0) + 1);
   }));
   const ceiling = 6.0, fams = [];
   for (const [root, set] of members) {
@@ -750,13 +824,15 @@ function makeEngine(dictBuffer, extrasJSON) {
       if (l.kind === 'slant' && l.a.length === 1 && l.isInternal && opts.sensitivity !== 'loose') return false;
       return true;
     });
-    return assemble(lines, placed, links, opts, tables, matcher);
+    const out = assemble(lines, placed, links, opts, tables, matcher);
+    if (opts.debug) out.links = links;
+    return out;
   }
 
   function assemble(lines, placed, links, opts, tables, matcher) {
     const byRef = new Map();
     for (const list of placed.values()) for (const p of list) byRef.set(p.ref, p);
-    let fams = groupFamilies(links, tables);
+    let fams = groupFamilies(links, tables, byRef, matcher, opts.theta === undefined ? tables.anchor : opts.theta);
     if (opts.endOnly) {
       fams = fams.map(f => Object.assign({}, f, { members: f.members.filter(r => (byRef.get(r) ? byRef.get(r).fromEnd : Infinity) < 3) }))
         .filter(f => f.members.length >= 2);
@@ -801,7 +877,26 @@ function makeEngine(dictBuffer, extrasJSON) {
     const matched = fams.reduce((a, f) => a + f.members.length, 0);
     const stats = { lines: lyricLines.length, families: fams.length, density: words ? matched / words : 0 };
     const analysis = { lines, highlights, families: fams, stats };
-    analysis.scheme = computeScheme(analysis);
+    // The scheme looks at end rhymes only: group links whose two sides both close a line, so internal rhymes cannot bridge end families.
+    const refLine = (r) => Math.floor(r / 1048576);
+    const endsLine = (refs) => {
+      const last = byRef.get(refs[refs.length - 1]);
+      if (!last) return false;
+      if (last.fromEnd === 0) return true;
+      if (last.fromEnd > 2) return false;
+      const tail = (placed.get(refLine(refs[refs.length - 1])) || []).filter(q => q.ref > last.ref);
+      return tail.length > 0 && tail.length === last.fromEnd && tail.every(q => !stressed(q.syl.stress) || q.isFunction);
+    };
+    const endFams = groupFamilies(links.filter(l => endsLine(l.a) && endsLine(l.b)), tables, byRef, matcher, opts.theta === undefined ? tables.anchor : opts.theta);
+    const famOfRef = new Map(); endFams.forEach((f, i) => f.members.forEach(r => famOfRef.set(r, i)));
+    const lineFamily = new Map();
+    for (const li of lyric) {
+      // The syllable closest to the line's end that belongs to an end family carries the line's letter.
+      let pick = null;
+      for (const q of placed.get(li) || []) if (!q.isAdLib && q.fromEnd <= 2 && famOfRef.has(q.ref) && (!pick || q.fromEnd < pick.fromEnd)) pick = q;
+      if (pick) lineFamily.set(li, famOfRef.get(pick.ref));
+    }
+    analysis.scheme = computeScheme(analysis, lineFamily);
     return analysis;
   }
   return { analyze, resolver };
@@ -815,7 +910,7 @@ function canonical(s) {
 }
 const STANZA_FORMS = { AA: 'Couplets', AAA: 'Triplets', AAAA: 'Monorhyme', AABB: 'Paired couplets', ABAB: 'Alternate rhyme', ABBA: 'Enclosed rhyme',
   ABCB: 'Ballad stanzas', AABA: 'Rubaiyat stanzas', AABBA: 'Limerick', ABA: 'Tercets' };
-function computeScheme(analysis) {
+function computeScheme(analysis, lineFamily) {
   const familyLetter = new Map(); let used = 0;
   const fresh = () => (used < ALPHABET.length ? ALPHABET[used++] : '?');
   const letters = new Map(); const stanzas = [[]];
@@ -825,11 +920,7 @@ function computeScheme(analysis) {
     let last = null;
     for (const t of line.tokens) if (!t.adlib) last = t;
     if (!last) continue;
-    let best = null;
-    for (const h of analysis.highlights) {
-      if (h.near || h.start >= last.end || h.end <= last.start) continue;
-      if (!best || h.strength > best.strength) best = h;
-    }
+    const best = lineFamily.has(line.index) ? { family: lineFamily.get(line.index) } : null;
     let letter;
     if (best) { if (!familyLetter.has(best.family)) familyLetter.set(best.family, fresh()); letter = familyLetter.get(best.family); }
     else letter = fresh();
