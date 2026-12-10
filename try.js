@@ -1,4 +1,4 @@
-/* "Try it" demo: runs the Scheme rhyme engine in the browser. Nothing is uploaded. */
+/* Live app mockups on the home page: the Scheme rhyme engine runs in the browser. Nothing is uploaded. */
 (function () {
   const POEMS = {
     mask: { title: 'We Wear the Mask', by: 'Paul Laurence Dunbar, 1896', text: `We wear the mask that grins and lies,
@@ -46,59 +46,63 @@ And the mome raths outgrabe.
 The jaws that bite, the claws that catch!
 Beware the Jubjub bird, and shun
 The frumious Bandersnatch!"` },
-    own: { title: 'Paste your own', by: 'Type or paste anything. It stays in this tab.', text: '' }
   };
-  const $ = (id) => document.getElementById(id);
-  const ta = $('t-in'), back = $('t-back'), gut = $('t-gut'), stat = $('t-stat'), schemeEl = $('t-scheme'),
-    tabs = $('t-tabs'), by = $('t-by'), mode = $('t-mode'), box = $('t-box');
-  let engine = null, current = 'mask', keyOnly = true, own = '';
+  const ORDER = ['mask', 'woods', 'jabber'];
   const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  let engine = null; const views = [];
+  const mode = { keyOnly: true };
 
-  function color(h) {
+  function fill(h) {
     const hue = (h.color * 137.508 + 200) % 360;
-    return `hsla(${hue.toFixed(0)},70%,58%,${h.near ? 0.16 : 0.42})`;
+    return h.near ? `background:hsla(${hue.toFixed(0)},60%,60%,.14)`
+      : `background:hsla(${hue.toFixed(0)},65%,62%,.34);box-shadow:inset 0 0 0 1px hsla(${hue.toFixed(0)},45%,40%,.28)`;
   }
 
-  function render() {
-    const text = ta.value;
-    if (!engine) { back.innerHTML = esc(text) + '\n'; return; }
-    const r = engine.analyze(text, { keyOnly });
-    const hs = r.highlights.slice().sort((a, b) => a.start - b.start);
-    let out = '', pos = 0;
-    for (const h of hs) {
-      if (h.start < pos) continue;
-      out += esc(text.slice(pos, h.start)) + `<mark style="background:${color(h)}">` + esc(text.slice(h.start, h.end)) + '</mark>';
-      pos = h.end;
+  function mount(root, opts) {
+    const ta = root.querySelector('textarea'), back = root.querySelector('.back'), gut = root.querySelector('.gut'),
+      meta = root.querySelector('.meta'), title = root.querySelector('.ntitle');
+    const v = { key: opts.start, own: '' };
+    function render() {
+      const text = ta.value;
+      if (!engine) { back.innerHTML = esc(text) + '\n'; return; }
+      const r = engine.analyze(text, { keyOnly: mode.keyOnly });
+      let out = '', pos = 0;
+      for (const h of r.highlights.slice().sort((a, b) => a.start - b.start)) {
+        if (h.start < pos) continue;
+        out += esc(text.slice(pos, h.start)) + `<mark style="${fill(h)}">` + esc(text.slice(h.start, h.end)) + '</mark>';
+        pos = h.end;
+      }
+      back.innerHTML = out + esc(text.slice(pos)) + '\n';
+      if (gut) {
+        let g = ''; const n = text.split('\n').length;
+        for (let i = 0; i < n; i++) g += (r.scheme.letters.get(i) || '') + '\n';
+        gut.textContent = g;
+      }
+      const f = r.stats.families;
+      meta.textContent = r.stats.lines ? `${r.stats.lines} lines · ${f} rhyme ${f === 1 ? 'family' : 'families'}` + (opts.showScheme && r.scheme.text ? ` · ${r.scheme.text}` : '') : 'Type or paste anything';
     }
-    back.innerHTML = out + esc(text.slice(pos)) + '\n';
-    const n = text.split('\n').length;
-    let g = '';
-    for (let i = 0; i < n; i++) g += ((r.scheme.letters.get(i) || '')) + '\n';
-    gut.textContent = g;
-    schemeEl.textContent = r.scheme.text ? r.scheme.text : '';
-    $('t-form').textContent = r.scheme.formName || '';
-    stat.textContent = r.stats.lines ? `${r.stats.lines} lines · ${r.stats.families} rhyme ${r.stats.families === 1 ? 'family' : 'families'}` : 'Start typing to see rhymes.';
+    function sync() { back.scrollTop = ta.scrollTop; back.scrollLeft = ta.scrollLeft; if (gut) gut.scrollTop = ta.scrollTop; }
+    function show(key) {
+      if (v.key === 'own') v.own = ta.value;
+      v.key = key;
+      ta.value = key === 'own' ? v.own : POEMS[key].text;
+      title.textContent = key === 'own' ? 'Untitled' : POEMS[key].title;
+      root.querySelectorAll('[data-k]').forEach((b) => b.setAttribute('aria-current', b.dataset.k === key));
+      ta.scrollTop = 0; render(); sync();
+      if (key === 'own') ta.focus({ preventScroll: true });
+    }
+    root.querySelectorAll('[data-k]').forEach((b) => b.addEventListener('click', () => show(b.dataset.k)));
+    let timer; ta.addEventListener('input', () => { clearTimeout(timer); timer = setTimeout(render, 60); });
+    ta.addEventListener('scroll', sync);
+    show(opts.start);
+    views.push({ render });
   }
-  function sync() { back.scrollTop = ta.scrollTop; back.scrollLeft = ta.scrollLeft; gut.scrollTop = ta.scrollTop; }
-  function show(key) {
-    if (current === 'own') own = ta.value;
-    current = key;
-    ta.value = key === 'own' ? own : POEMS[key].text;
-    by.textContent = POEMS[key].by;
-    for (const b of tabs.children) b.setAttribute('aria-selected', b.dataset.k === key);
-    ta.scrollTop = 0; render();
-    if (key === 'own') ta.focus();
-  }
-  for (const k of Object.keys(POEMS)) {
-    const b = document.createElement('button'); b.dataset.k = k; b.textContent = POEMS[k].title; b.setAttribute('role', 'tab');
-    b.onclick = () => show(k); tabs.appendChild(b);
-  }
-  let timer; ta.addEventListener('input', () => { clearTimeout(timer); timer = setTimeout(render, 60); });
-  ta.addEventListener('scroll', sync);
-  mode.onchange = () => { keyOnly = mode.value === 'key'; render(); };
-  show('mask');
 
-  Promise.all([fetch('cmudict.bin').then(r => r.arrayBuffer()), fetch('extras.json').then(r => r.json())])
-    .then(([d, x]) => { engine = SchemeEngine.makeEngine(d, x); box.classList.remove('loading'); render(); })
-    .catch(() => { stat.textContent = 'The demo could not load. Try reloading the page.'; });
+  document.querySelectorAll('.app-mac, .app-phone').forEach((el) => mount(el, { start: el.dataset.start, showScheme: el.classList.contains('app-mac') }));
+  const sel = document.getElementById('mode');
+  if (sel) sel.onchange = () => { mode.keyOnly = sel.value === 'key'; views.forEach((x) => x.render()); };
+
+  Promise.all([fetch('cmudict.bin').then((r) => r.arrayBuffer()), fetch('extras.json').then((r) => r.json())])
+    .then(([d, x]) => { engine = SchemeEngine.makeEngine(d, x); document.body.classList.add('ready'); views.forEach((v) => v.render()); })
+    .catch(() => {});
 })();
