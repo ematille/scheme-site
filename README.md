@@ -25,7 +25,7 @@
 2. Drag **Scheme** to Applications.
 3. Right-click it and choose **Open**. If macOS blocks it, go to System Settings → Privacy & Security and click **Open Anyway**.
 
-Requires an Apple Silicon Mac on macOS 26. The app isn't notarized yet, which is why macOS asks for the extra step. iPhone and iPad versions are coming.
+Requires macOS 14 or later, on Apple Silicon or Intel. The app isn't notarized yet, which is why macOS asks for the extra step. iPhone and iPad versions are coming.
 
 ## Contact
 
