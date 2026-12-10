@@ -36,16 +36,19 @@ button{cursor:pointer}
 .only-narrow{display:none}
 .empty{margin:auto;text-align:center;color:var(--sub)}.empty h2{font:700 24px var(--write);color:var(--ink);margin:0 0 6px}
 .primary{background:var(--ink);color:var(--page);border:0;border-radius:999px;padding:9px 20px;font-weight:600;margin-top:10px}
+.page[hidden]{display:none}
 .page{flex:1;min-height:0;display:flex;flex-direction:column;width:min(100%,var(--pw));margin:0 auto;padding:10px 28px 0}
 .ntitle{border:0;background:transparent;outline:none;font:700 38px/1.1 var(--write);letter-spacing:-.01em;padding:0;margin:6px 0 4px;width:100%}
 .ntitle::placeholder{color:color-mix(in srgb,var(--ink) 28%,transparent)}
 .meta{color:var(--sub);font-size:13px;min-height:20px;margin-bottom:16px}
-.ed{position:relative;flex:1;min-height:0;font:var(--size)/var(--lh) var(--write)}
+.ed{position:relative;flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;font:var(--size)/var(--lh) var(--write)}.edin{position:relative;min-height:100%}
 .back,.front,#body{position:absolute;inset:0;margin:0;padding:0 0 120px;border:0;font:inherit;line-height:inherit;white-space:pre-wrap;overflow-wrap:break-word;word-break:normal;overflow:auto;letter-spacing:0}
 .back,.front{color:transparent;pointer-events:none;overflow:hidden}.back mark{color:transparent;border-radius:6px;padding:0;-webkit-box-decoration-break:clone;box-decoration-break:clone}
 .front span{color:color-mix(in srgb,var(--page) 52%,transparent)}
 #body::placeholder{color:color-mix(in srgb,var(--ink) 28%,transparent)}
 #body{background:transparent;resize:none;outline:none;caret-color:var(--accent)}
+/* One scroller (.ed) carries the text and both color layers, so they can never drift apart while scrolling. */
+#body{position:relative;inset:auto;display:block;width:100%;overflow:hidden;box-sizing:border-box}
 .menu{position:fixed;z-index:20;background:var(--page);border:1px solid var(--line);border-radius:12px;box-shadow:0 10px 30px #0003;padding:6px;margin:0;min-width:220px}
 .menu button{display:block;width:100%;text-align:left;border:0;background:none;padding:8px 12px;border-radius:7px}.menu button:hover{background:var(--hover)}
 .menu hr{border:0;border-top:1px solid var(--line);margin:4px 0}.menu .danger{color:#c4402f}

@@ -68,7 +68,7 @@ async function open(id, focus) {
   current = notes.find((n) => n.uid === id) || null;
   $('side').classList.remove('open');
   $('empty').hidden = !!current; $('page').hidden = !current;
-  if (current) { $('title').value = current.title; $('body').value = current.body; $('body').scrollTop = 0; if (focus) ($('title').value ? $('body') : $('title')).focus(); }
+  if (current) { $('title').value = current.title; $('body').value = current.body; fit(); $('ed').scrollTop = 0; if (focus) ($('title').value ? $('body') : $('title')).focus(); }
   render(); renderList();
 }
 let saveTimer;
@@ -176,7 +176,12 @@ function rhythmInit() {
   $('rPlay').onclick = () => (RH.on ? metronomeStop() : metronomeStart());
   $('rTap').onclick = () => { RH.taps.push(performance.now()); const b = Rhythm.tapTempo(RH.taps); if (b) { settings.bpm = Rhythm.clampBpm(b); $('rBpm').value = settings.bpm; saveSettings(); rhythmRender(); } };
 }
-function syncScroll() { $('back').scrollTop = $('front').scrollTop = $('body').scrollTop; }
+// The textarea grows to fit its text and the .ed box scrolls, so the color layers move natively with it.
+function fit() {
+  const b = $('body'), ed = $('ed'), top = ed.scrollTop;
+  b.style.height = '0px'; b.style.height = Math.max(b.scrollHeight, ed.clientHeight) + 'px'; ed.scrollTop = top;
+}
+function syncScroll() { fit(); }
 const renderSoon = () => { clearTimeout(renderTimer); renderTimer = setTimeout(render, 60); };
 
 // ---------- menus & dialogs ----------
@@ -302,7 +307,7 @@ function init() {
   $('menuBtn').onclick = () => $('side').classList.toggle('open');
   $('search').oninput = (e) => { query = e.target.value; renderList(); }; $('filter').onchange = (e) => { filter = e.target.value; renderList(); };
   $('list').onclick = (e) => { const li = e.target.closest('li[data-id]'); if (li) open(li.dataset.id); };
-  $('title').oninput = touch; $('body').oninput = () => { touch(); renderSoon(); }; $('body').onscroll = syncScroll;
+  $('title').oninput = touch; $('body').oninput = () => { touch(); renderSoon(); }; new ResizeObserver(() => fit()).observe($('ed'));
   $('backupBtn').onclick = backup; $('importBtn').onclick = () => $('fileIn').click();
   $('fileIn').onchange = (e) => { importFiles([...e.target.files]); e.target.value = ''; };
   addEventListener('keydown', (e) => {
