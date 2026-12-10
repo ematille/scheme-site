@@ -8,13 +8,14 @@ const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, 
 const KINDS = { song: 'Rhyme note', note: 'Plain note', journal: 'Journal' };
 const MODES = [['key', 'Key'], ['full', 'All'], ['endOnly', 'End'], ['off', 'Off']];
 const FONTS = [['serif', 'Serif (Literata)', 'Literata,Georgia,serif'], ['sans', 'Sans (Inter)', 'Inter,system-ui,sans-serif'], ['mono', 'Mono (JetBrains Mono)', '"JetBrains Mono",Consolas,monospace'], ['courier', 'Courier Prime', '"Courier Prime","Courier New",monospace'], ['georgia', 'Georgia', 'Georgia,serif']];
-const DEFAULTS = { bpm: 90, beats: 4, spb: 3, theme: 'studio', font: 'serif', size: 20, lineSpacing: 1.45, pageWidth: 680, sensitivity: 'balanced', slant: true, multiWord: true, display: 'key', lastBackup: 0 };
+const DEFAULTS = { bpm: 90, beats: 4, spb: 3, theme: 'studio', font: 'serif', size: 20, lineSpacing: 1.6, hl: 'soft', pageWidth: 680, sensitivity: 'balanced', slant: true, multiWord: true, display: 'key', lastBackup: 0 };
 
 let settings = Object.assign({}, DEFAULTS, JSON.parse(localStorage.getItem('scheme.settings') || '{}'));
 let notes = [], current = null, engine = null, analysis = null, filter = 'all', query = '';
 const sys = matchMedia('(prefers-color-scheme: dark)');
 
 // ---------- settings & theme ----------
+if (!settings.polish1) { if (settings.lineSpacing === 1.45) settings.lineSpacing = 1.6; settings.polish1 = 1; localStorage.setItem('scheme.settings', JSON.stringify(settings)); }
 function saveSettings() { localStorage.setItem('scheme.settings', JSON.stringify(settings)); }
 function isDark() { const t = Themes[settings.theme] || Themes.studio; return t.scheme ? t.scheme === 'dark' : sys.matches; }
 function applyTheme() {
@@ -67,7 +68,7 @@ async function open(id, focus) {
   current = notes.find((n) => n.uid === id) || null;
   $('side').classList.remove('open');
   $('empty').hidden = !!current; $('page').hidden = !current;
-  if (current) { $('title').value = current.title; $('body').value = current.body; $('body').scrollTop = 0; $('kindSel').value = current.kind; if (focus) ($('title').value ? $('body') : $('title')).focus(); }
+  if (current) { $('title').value = current.title; $('body').value = current.body; $('body').scrollTop = 0; if (focus) ($('title').value ? $('body') : $('title')).focus(); }
   render(); renderList();
 }
 let saveTimer;
@@ -92,13 +93,28 @@ function analyze(text) {
   if (!engine || !current || current.kind !== 'song' || settings.display === 'off') return null;
   return engine.analyze(text, { keyOnly: settings.display === 'key', endOnly: settings.display === 'endOnly', sensitivity: settings.sensitivity, detectSlant: settings.slant, detectMultiWord: settings.multiWord });
 }
-function marks(text, a, dark) {
+function marks(text, a, dark, look) {
+  look = look || settings.hl;
   let out = '', pos = 0;
   if (a) for (const h of a.highlights) {
     if (h.start < pos) continue;
-    const style = h.near ? `background:${dark ? 'rgba(255,255,255,.08)' : 'rgba(0,0,0,.06)'}`
-      : `background:${Palette.fill(h.color, h.strength, dark)};box-shadow:inset 0 0 0 1px ${Palette.edge(h.color, h.strength, dark)}`;
+    let style;
+    if (look === 'underline') {
+      style = 'background:transparent;' + (h.near ? `text-decoration:underline dotted;text-decoration-color:${dark ? 'rgba(255,255,255,.35)' : 'rgba(0,0,0,.3)'};text-decoration-thickness:2px;text-underline-offset:3px`
+        : `text-decoration:underline;text-decoration-color:${Palette.edge(h.color, 0.5 + 0.5 * h.strength, dark)};text-decoration-thickness:2px;text-underline-offset:3px`);
+    } else if (h.near) style = `background:${dark ? 'rgba(255,255,255,.08)' : 'rgba(0,0,0,.06)'}`;
+    else style = `background:${Palette.fill(h.color, h.strength, dark)}` + (look === 'bold' ? `;box-shadow:inset 0 0 0 1px ${Palette.edge(h.color, h.strength, dark)}` : '');
     out += esc(text.slice(pos, h.start)) + `<mark style="${style}">` + esc(text.slice(h.start, h.end)) + '</mark>'; pos = h.end;
+  }
+  return out + esc(text.slice(pos));
+}
+// Section labels and "#" notes step back: a copy of the text sits above the textarea and washes those lines toward the page color.
+function veil(text, a) {
+  if (!a) return '';
+  let out = '', pos = 0;
+  for (const l of a.lines) {
+    if (l.kind !== 'header' && l.kind !== 'note') continue;
+    out += esc(text.slice(pos, l.start)) + '<span>' + esc(text.slice(l.start, l.end)) + '</span>'; pos = l.end;
   }
   return out + esc(text.slice(pos));
 }
@@ -106,9 +122,9 @@ let renderTimer;
 function render() {
   if (!current) return;
   const text = $('body').value; analysis = analyze(text);
-  $('back').innerHTML = marks(text, analysis, isDark()) + '\n';
+  $('back').innerHTML = marks(text, analysis, isDark()) + '\n'; $('front').innerHTML = veil(text, analysis) + '\n';
   const m = $('meta');
-  if (current.kind === 'song' && analysis) { const s = analysis.stats; m.textContent = `${s.lines} lines · ${s.families} rhyme ${s.families === 1 ? 'family' : 'families'} · ${s.density.toFixed(1)} per word`; }
+  if (current.kind === 'song' && analysis) { const s = analysis.stats; m.textContent = `${s.lines} lines · ${s.families} rhyme ${s.families === 1 ? 'family' : 'families'} · ${Math.round(s.density * 100)}% of words rhyme`; }
   else if (current.kind === 'song' && !engine) m.textContent = 'Loading the rhyme engine…';
   else { const w = (text.match(/\S+/g) || []).length; m.textContent = `${w} ${w === 1 ? 'word' : 'words'}`; }
   rhythmRender(); syncScroll();
@@ -158,7 +174,7 @@ function rhythmInit() {
   $('rPlay').onclick = () => (RH.on ? metronomeStop() : metronomeStart());
   $('rTap').onclick = () => { RH.taps.push(performance.now()); const b = Rhythm.tapTempo(RH.taps); if (b) { settings.bpm = Rhythm.clampBpm(b); $('rBpm').value = settings.bpm; saveSettings(); rhythmRender(); } };
 }
-function syncScroll() { $('back').scrollTop = $('body').scrollTop; }
+function syncScroll() { $('back').scrollTop = $('front').scrollTop = $('body').scrollTop; }
 const renderSoon = () => { clearTimeout(renderTimer); renderTimer = setTimeout(render, 60); };
 
 // ---------- menus & dialogs ----------
@@ -188,6 +204,7 @@ function settingsDialog() {
       <div class="hdr">Appearance</div><div class="themes">${Object.entries(Themes).map(([k, t]) => `<button data-theme="${k}" aria-pressed="${settings.theme === k}"><i style="background:${t.page(t.scheme === 'dark')}"><b style="background:${t.accent}"></b></i>${t.label}</button>`).join('')}</div>
       <div class="hdr">Writing</div>
       <div class="row"><label>Font</label><select data-k="font">${FONTS.map((f) => `<option value="${f[0]}" ${settings.font === f[0] ? 'selected' : ''}>${f[1]}</option>`).join('')}</select></div>
+      <div class="row"><label>Highlights</label><select data-k="hl">${[['soft', 'Soft fill'], ['underline', 'Underline'], ['bold', 'Bold fill']].map((o) => `<option value="${o[0]}" ${settings.hl === o[0] ? 'selected' : ''}>${o[1]}</option>`).join('')}</select></div>
       ${rng('Text size', 'size', 14, 32, 1)}${rng('Line spacing', 'lineSpacing', 1.1, 2.0, 0.05, (v) => (+v).toFixed(2))}${rng('Page width', 'pageWidth', 480, 1000, 20)}
       <div class="hdr">Your notes</div><div class="note">Everything is stored in this browser on this device. Back up often: use Back up all notes in the sidebar. A backup is one zip of plain text files. Locked notes are left out.</div>
       <div class="hdr">About</div><div class="note">Scheme for the web · version 0.1<br>Pronunciations come from the CMU Pronouncing Dictionary, © Carnegie Mellon University. Literata, Inter, JetBrains Mono and Courier Prime are open fonts under the SIL Open Font License.</div>`;
@@ -234,7 +251,7 @@ function organizeDialog() {
 }
 function printNote() {
   if (!current) return; const text = $('body').value, a = analyze(text);
-  $('printArea').innerHTML = `${current.title.trim() ? `<h1>${esc(current.title)}</h1>` : ''}<pre>${marks(text, a, false)}</pre><p>Made with Scheme</p>`;
+  $('printArea').innerHTML = `${current.title.trim() ? `<h1>${esc(current.title)}</h1>` : ''}<pre>${marks(text, a, false, 'soft')}</pre><p>Made with Scheme</p>`;
   setTimeout(() => print(), 50);
 }
 function exportText(kind) {
@@ -264,6 +281,7 @@ function noteMenu(anchor) {
   if (!current) return; const n = current;
   showMenu(anchor, [
     { label: 'Organize…', run: organizeDialog }, { label: 'Version history…', run: historyDialog },
+    ...Object.entries(KINDS).filter(([k]) => k !== n.kind).map(([k, l]) => ({ label: 'Change to ' + l.toLowerCase(), run: () => { n.kind = k; Store.putNote(n); render(); } })),
     { label: n.isPinned ? 'Unpin' : 'Pin', run: () => { n.isPinned = !n.isPinned; Store.putNote(n); renderList(); } }, '-',
     { label: 'Flow and scheme…', run: () => { render(); flowDialog(); } }, '-',
     { label: 'Download as text (.txt)', run: () => exportText('txt') }, { label: 'Download as Markdown (.md)', run: () => exportText('md') },
@@ -275,8 +293,6 @@ function init() {
   rhythmInit();
   $('modeSeg').innerHTML = MODES.map(([k, l]) => `<button data-m="${k}" aria-pressed="${settings.display === k}">${l}</button>`).join('');
   $('modeSeg').onclick = (e) => { const b = e.target.closest('[data-m]'); if (!b) return; settings.display = b.dataset.m; saveSettings(); $('modeSeg').querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', x === b)); render(); };
-  $('kindSel').innerHTML = Object.entries(KINDS).map(([k, l]) => `<option value="${k}">${l}</option>`).join('');
-  $('kindSel').onchange = () => { if (current) { current.kind = $('kindSel').value; Store.putNote(current); render(); } };
   $('newBtn').onclick = (e) => showMenu(e.currentTarget, Object.entries(KINDS).map(([k, l]) => ({ label: 'New ' + l.toLowerCase(), run: () => newNote(k) })));
   $('emptyNew').onclick = () => newNote('song'); $('setBtn').onclick = settingsDialog;
   $('moreBtn').onclick = (e) => noteMenu(e.currentTarget); $('flowBtn').onclick = () => { render(); flowDialog(); };
