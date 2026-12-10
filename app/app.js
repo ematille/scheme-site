@@ -8,7 +8,7 @@ const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, 
 const KINDS = { song: 'Rhyme note', note: 'Plain note', journal: 'Journal' };
 const MODES = [['key', 'Key'], ['full', 'All'], ['endOnly', 'End'], ['off', 'Off']];
 const FONTS = [['serif', 'Serif (Literata)', 'Literata,Georgia,serif'], ['sans', 'Sans (Inter)', 'Inter,system-ui,sans-serif'], ['mono', 'Mono (JetBrains Mono)', '"JetBrains Mono",Consolas,monospace'], ['courier', 'Courier Prime', '"Courier Prime","Courier New",monospace'], ['georgia', 'Georgia', 'Georgia,serif']];
-const DEFAULTS = { theme: 'studio', font: 'serif', size: 20, lineSpacing: 1.45, pageWidth: 680, sensitivity: 'balanced', slant: true, multiWord: true, display: 'key', lastBackup: 0 };
+const DEFAULTS = { bpm: 90, beats: 4, spb: 3, theme: 'studio', font: 'serif', size: 20, lineSpacing: 1.45, pageWidth: 680, sensitivity: 'balanced', slant: true, multiWord: true, display: 'key', lastBackup: 0 };
 
 let settings = Object.assign({}, DEFAULTS, JSON.parse(localStorage.getItem('scheme.settings') || '{}'));
 let notes = [], current = null, engine = null, analysis = null, filter = 'all', query = '';
@@ -111,7 +111,52 @@ function render() {
   if (current.kind === 'song' && analysis) { const s = analysis.stats; m.textContent = `${s.lines} lines · ${s.families} rhyme ${s.families === 1 ? 'family' : 'families'} · ${s.density.toFixed(1)} per word`; }
   else if (current.kind === 'song' && !engine) m.textContent = 'Loading the rhyme engine…';
   else { const w = (text.match(/\S+/g) || []).length; m.textContent = `${w} ${w === 1 ? 'word' : 'words'}`; }
-  syncScroll();
+  rhythmRender(); syncScroll();
+}
+// ---------- rhythm panel ----------
+const RH = { ctx: null, timer: null, beat: 0, next: 0, taps: [], on: false };
+const rh = () => ({ bpm: Rhythm.clampBpm(settings.bpm || 90), beats: +(settings.beats || 4), spb: +(settings.spb || 3) });
+function rhythmRender() {
+  if ($('rhythm').hidden) return;
+  const { bpm, beats, spb } = rh(), L = $('rLines');
+  $('rNote').textContent = `One bar is ${Rhythm.barSeconds(bpm, beats).toFixed(1)} s at ${bpm} BPM, room for about ${beats * spb} syllables.`;
+  if (!analysis || !analysis.rhythm) { L.innerHTML = '<p class="note" style="padding:8px">Turn on highlighting for a rhyme note and write a few lines.</p>'; return; }
+  let html = '';
+  for (const line of analysis.lines) {
+    if (line.kind !== 'lyric') continue;
+    const sy = analysis.rhythm[line.index] || [], n = Rhythm.count(sy), b = Rhythm.bars(n, beats, spb);
+    html += `<div class="rrow${b > 1.15 ? ' over' : ''}" title="${b.toFixed(2)} bars"><span class="n">${n}</span><span class="d">${esc(Rhythm.dots(sy))}</span><span class="b"><u style="width:${Math.min(100, b * 100)}%"></u></span></div>`;
+  }
+  L.innerHTML = html || '<p class="note" style="padding:8px">Nothing to show yet.</p>';
+}
+function pulseDots() { const beats = rh().beats; $('rPulse').innerHTML = Array.from({ length: beats }, (_, i) => `<i class="${i === 0 ? 'first' : ''}"></i>`).join(''); }
+function click(t, accent) {
+  const o = RH.ctx.createOscillator(), g = RH.ctx.createGain(); o.frequency.value = accent ? 1500 : 1000; o.connect(g); g.connect(RH.ctx.destination);
+  g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.4, t + 0.002); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.06); o.start(t); o.stop(t + 0.08);
+}
+function metronomeStart() {
+  RH.ctx = RH.ctx || new (window.AudioContext || window.webkitAudioContext)(); RH.ctx.resume();
+  RH.on = true; RH.beat = 0; RH.next = RH.ctx.currentTime + 0.06; $('rPlay').textContent = 'Stop';
+  const tick = () => {
+    const { bpm, beats } = rh();
+    while (RH.next < RH.ctx.currentTime + 0.12) {
+      const i = RH.beat % beats, when = RH.next; click(when, i === 0);
+      setTimeout(() => { document.querySelectorAll('#rPulse i').forEach((d, k) => d.classList.toggle('on', k === i)); }, Math.max(0, (when - RH.ctx.currentTime) * 1000));
+      RH.next += 60 / bpm; RH.beat++;
+    }
+  };
+  tick(); RH.timer = setInterval(tick, 25);
+}
+function metronomeStop() { RH.on = false; clearInterval(RH.timer); $('rPlay').textContent = 'Start'; document.querySelectorAll('#rPulse i').forEach((d) => d.classList.remove('on')); }
+function rhythmInit() {
+  $('rBpm').value = rh().bpm; $('rBeats').value = rh().beats; $('rSpb').value = rh().spb; pulseDots();
+  $('rhythmBtn').onclick = () => { const h = !$('rhythm').hidden; $('rhythm').hidden = h; $('rhythmBtn').setAttribute('aria-pressed', String(!h)); if (h) metronomeStop(); else { pulseDots(); rhythmRender(); } };
+  $('rClose').onclick = () => { $('rhythm').hidden = true; $('rhythmBtn').setAttribute('aria-pressed', 'false'); metronomeStop(); };
+  $('rBpm').onchange = () => { settings.bpm = Rhythm.clampBpm($('rBpm').value); $('rBpm').value = settings.bpm; saveSettings(); rhythmRender(); };
+  $('rBeats').onchange = () => { settings.beats = +$('rBeats').value; saveSettings(); pulseDots(); rhythmRender(); };
+  $('rSpb').onchange = () => { settings.spb = +$('rSpb').value; saveSettings(); rhythmRender(); };
+  $('rPlay').onclick = () => (RH.on ? metronomeStop() : metronomeStart());
+  $('rTap').onclick = () => { RH.taps.push(performance.now()); const b = Rhythm.tapTempo(RH.taps); if (b) { settings.bpm = Rhythm.clampBpm(b); $('rBpm').value = settings.bpm; saveSettings(); rhythmRender(); } };
 }
 function syncScroll() { $('back').scrollTop = $('body').scrollTop; }
 const renderSoon = () => { clearTimeout(renderTimer); renderTimer = setTimeout(render, 60); };
@@ -227,6 +272,7 @@ function noteMenu(anchor) {
   ]);
 }
 function init() {
+  rhythmInit();
   $('modeSeg').innerHTML = MODES.map(([k, l]) => `<button data-m="${k}" aria-pressed="${settings.display === k}">${l}</button>`).join('');
   $('modeSeg').onclick = (e) => { const b = e.target.closest('[data-m]'); if (!b) return; settings.display = b.dataset.m; saveSettings(); $('modeSeg').querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', x === b)); render(); };
   $('kindSel').innerHTML = Object.entries(KINDS).map(([k, l]) => `<option value="${k}">${l}</option>`).join('');

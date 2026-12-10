@@ -16,6 +16,7 @@
     <button id="menuBtn" class="icon only-narrow" aria-label="Notes">&#9776;</button>
     <div class="seg" id="modeSeg" role="group" aria-label="Highlighting"></div>
     <span class="spacer"></span>
+    <button id="rhythmBtn" class="tbtn" title="Rhythm: syllables, tempo and bars" aria-pressed="false">Rhythm</button>
     <button id="flowBtn" class="tbtn" title="Flow and scheme">Scheme</button>
     <select id="kindSel" aria-label="Type"></select>
     <button id="moreBtn" class="icon" title="Note options" aria-label="Note options">&#8943;</button>
@@ -28,10 +29,24 @@
   </section>
 </main>
 </div>
+<aside id="rhythm" class="rpanel" hidden aria-label="Rhythm">
+  <div class="rhead"><b>Rhythm</b><button id="rClose" class="icon" aria-label="Close rhythm panel">&times;</button></div>
+  <div class="rctl">
+    <label>Tempo<input id="rBpm" type="number" min="40" max="240" step="1" inputmode="numeric"></label>
+    <button id="rTap" class="tbtn">Tap</button><button id="rPlay" class="tbtn primaryish">Start</button>
+  </div>
+  <div class="rctl">
+    <label>Beats per bar<select id="rBeats"><option>2</option><option>3</option><option selected>4</option><option>6</option></select></label>
+    <label>Syllables per beat<select id="rSpb"><option>2</option><option selected>3</option><option>4</option></select></label>
+  </div>
+  <div class="pulse" id="rPulse" aria-hidden="true"></div>
+  <div class="rnote" id="rNote"></div>
+  <div class="rlines" id="rLines"></div>
+</aside>
 <menu id="moreMenu" class="menu" hidden></menu>
 <dialog id="dlg"><form method="dialog" class="dlghead"><h3 id="dlgTitle"></h3><button class="link" value="x">Done</button></form><div id="dlgBody" class="dlgbody"></div></dialog>
 <input type="file" id="fileIn" accept=".txt,.md,text/plain,text/markdown" multiple hidden>
 <div id="printArea" class="printarea"></div>
 <div id="toast" class="toast" hidden></div>
-<script src="../engine.js"></script><script src="lib.js"></script><script src="store.js"></script><script src="app.js"></script>
+<script src="../engine.js"></script><script src="rhythm.js"></script><script src="lib.js"></script><script src="store.js"></script><script src="app.js"></script>
 </html>

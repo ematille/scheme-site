@@ -897,6 +897,9 @@ function makeEngine(dictBuffer, extrasJSON) {
       if (pick) lineFamily.set(li, famOfRef.get(pick.ref));
     }
     analysis.scheme = computeScheme(analysis, lineFamily);
+    // Rhythm: each lyric line's syllables in order, with stress (0 none/unstressed, 1 primary, 2 secondary) and ad-lib flag.
+    analysis.rhythm = {};
+    for (const li of lyric) analysis.rhythm[li] = (placed.get(li) || []).map(q => ({ start: q.start, end: q.end, stress: q.syl.stress, adlib: !!q.adlib }));
     return analysis;
   }
   return { analyze, resolver };
