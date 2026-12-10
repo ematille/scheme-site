@@ -28,7 +28,7 @@ const bridge = () => {
   const cmds = {
     fs_list: () => [...files.values()].filter((f) => /\.(txt|md)$/i.test(f.path) && !f.path.split('/').some((s) => s.startsWith('.'))).map((f) => ({ path: f.path, mtime: f.mtime })),
     fs_read: ({ path }) => (files.get(k(path)) || { text: null }).text,
-    fs_write: ({ path, text }) => put(path, text),
+    fs_write: ({ path, text }) => { if (window.__failWrites && !path.startsWith('.')) throw 'The process cannot access the file'; return put(path, text); },
     fs_rename: ({ from, to }) => { const f = files.get(k(from)); if (!f) throw 'missing'; if (files.has(k(to)) && k(to) !== k(from)) throw 'taken'; files.delete(k(from)); files.set(k(to), { path: to, text: f.text, mtime: ++clock }); return clock; },
     fs_remove: ({ path }) => { files.delete(k(path)); },
     notes_root: () => 'C:\\Users\\me\\Documents\\Scheme',
@@ -59,6 +59,17 @@ try {
   assert.strictEqual(await page.inputValue('#body'), 'edited\nin notepad', 'an outside edit shows up on focus');
   await page.evaluate(() => { window.__touch('Fresh.txt', 'new file'); window.dispatchEvent(new Event('focus')); }); await page.waitForTimeout(500);
   assert.match(await page.textContent('#list'), /Fresh/, 'a file added outside shows up on focus');
+  await page.evaluate(() => { window.__failWrites = true; }); await page.click('#body'); await page.keyboard.press('Control+End'); await page.keyboard.type(' lost?'); await page.waitForTimeout(900);
+  assert.match(await page.textContent('#toast'), /couldn't be saved/i, 'a failed save is reported');
+  await page.evaluate(() => { window.__failWrites = false; }); await page.keyboard.type('!'); await page.waitForTimeout(900);
+  assert.match((await page.evaluate(() => window.__files()))['World.txt'], /lost\?!$/, 'the next save catches up');
+  await page.click('#moreBtn'); await page.getByText('Organize…').click();
+  const renamesBefore = (await page.evaluate(() => window.__calls)).filter((c) => c === 'fs_rename').length;
+  await page.click('#orgFolder'); await page.keyboard.type('Album', { delay: 80 }); await page.keyboard.press('Tab'); await page.waitForTimeout(300);
+  const renames = (await page.evaluate(() => window.__calls)).filter((c) => c === 'fs_rename').length - renamesBefore;
+  assert.strictEqual(renames, 1, 'typing a folder name moves the file once');
+  assert.ok((await page.evaluate(() => window.__files()))['Album/World.txt'] !== undefined, 'the note is in its folder');
+  await page.keyboard.press('Escape');
   await page.click('#setBtn'); assert.match(await page.textContent('#dlgBody'), /Documents\\Scheme/, 'settings show the notes folder');
   assert.match(await page.textContent('#dlgBody'), /Scheme for Windows/, 'about names the Windows app');
   await page.keyboard.press('Escape');

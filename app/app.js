@@ -74,10 +74,12 @@ async function open(id, focus) {
   render(); renderList();
 }
 let saveTimer, unsaved = false, leaving = false;
+// A save that failed (a locked or unreachable file) stays pending, so the next keystroke or focus tries again.
+function saveFailed() { unsaved = true; toast("Your latest changes couldn't be saved. Scheme will try again."); }
 function touch() {
   if (!current) return;
   current.title = $('title').value; current.body = $('body').value; current.updatedAt = Date.now(); unsaved = true;
-  clearTimeout(saveTimer); saveTimer = setTimeout(async () => { unsaved = false; await Store.putNote(current); await recordHistory(current, false); renderList(); renderFilter(); }, 500);
+  clearTimeout(saveTimer); saveTimer = setTimeout(async () => { unsaved = false; try { await Store.putNote(current); } catch (e) { saveFailed(); return; } await recordHistory(current, false); renderList(); renderFilter(); }, 500);
 }
 async function recordHistory(n, force) {
   if (!n || !n.body) return;
@@ -312,7 +314,9 @@ function organizeDialog() {
     const folders = [...new Set(notes.map((x) => x.folder).filter(Boolean))];
     b.innerHTML = `<div class="row"><label>Folder</label><input type="text" id="orgFolder" list="folders" value="${esc(n.folder || '')}" placeholder="No folder"><datalist id="folders">${folders.map((f) => `<option value="${esc(f)}">`).join('')}</datalist></div>
       <div class="row"><label>Tags</label><input type="text" id="orgTags" value="${esc((n.tags || []).join(', '))}" placeholder="comma separated"></div><div class="note">Tags are lowercase with no spaces. Folders are one level deep.</div>`;
-    b.oninput = () => { n.folder = TextExport.fileName($('orgFolder').value, ''); n.tags = Tags.parse($('orgTags').value); n.updatedAt = Date.now(); Store.putNote(n); renderFilter(); renderList(); };
+    // Tags save as you type; the folder saves once you leave the box, so the note's file moves once, not per letter.
+    const save = () => { n.folder = TextExport.fileName($('orgFolder').value, ''); n.tags = Tags.parse($('orgTags').value); n.updatedAt = Date.now(); Store.putNote(n).catch(saveFailed); renderFilter(); renderList(); };
+    b.oninput = (e) => { if (e.target.id === 'orgTags') save(); }; b.onchange = (e) => { if (e.target.id === 'orgFolder') save(); };
   });
 }
 function printNote() {
@@ -330,7 +334,7 @@ async function backup() {
   settings.lastBackup = Date.now(); saveSettings(); showBackupInfo(); toast(NATIVE ? 'Backup saved' : 'Backup saved to your downloads');
 }
 // Windows app: save what's open, switch folders, and start again from the new folder's notes.
-async function saveOpenNote() { if (current && unsaved) { clearTimeout(saveTimer); unsaved = false; current.title = $('title').value; current.body = $('body').value; await Store.putNote(current); } }
+async function saveOpenNote() { if (current && unsaved) { clearTimeout(saveTimer); unsaved = false; current.title = $('title').value; current.body = $('body').value; try { await Store.putNote(current); } catch (e) { saveFailed(); } } }
 async function changeNotesFolder() {
   await saveOpenNote(); if (current) await recordHistory(current, true);
   const picked = await TAURI.core.invoke('pick_notes_root').catch(() => null);
@@ -399,8 +403,8 @@ function init() {
     if ((e.ctrlKey || e.metaKey) && e.shiftKey && e.key.toLowerCase() === 'j') { e.preventDefault(); newNote('journal'); }
   });
   if (NATIVE) addEventListener('focus', () => { refreshFromDisk().catch(() => {}); });
-  document.addEventListener('visibilitychange', () => { if (document.hidden && current && !leaving) { Store.putNote(current); recordHistory(current, true); } });
-  addEventListener('beforeunload', () => { if (current && !leaving) Store.putNote(current); });
+  document.addEventListener('visibilitychange', () => { if (document.hidden && current && !leaving) { Store.putNote(current).catch(saveFailed); recordHistory(current, true); } });
+  addEventListener('beforeunload', () => { if (current && !leaving) Store.putNote(current).catch(() => {}); });
   addEventListener('dragover', (e) => e.preventDefault()); addEventListener('drop', (e) => { e.preventDefault(); if (e.dataTransfer.files.length) importFiles([...e.dataTransfer.files]); });
   applyTheme(); showBackupInfo();
 }

@@ -86,6 +86,36 @@ const cases = {
     assert.deepStrictEqual(fs.files(), { '.scheme/notes.json': fs.files()['.scheme/notes.json'] });
     assert.deepStrictEqual((await meta(fs)).notes, {});
   },
+  async awkwardNames() {
+    const fs = makeMemFs(), s = create(fs);
+    await s.putNote(mk('a', '...Baby One More Time', 'x'));
+    await s.putNote(mk('b', 'Song', 'y', { folder: '.drafts' }));
+    await s.putNote(mk('c', 'Song', 'z', { folder: 'Vol.' }));
+    await s.putNote(mk('d', 'CON', 'w'));
+    await s.putNote(mk('e', 'Ends with dot.', 'v', { folder: '...' }));
+    const m = (await meta(fs)).notes;
+    assert.deepStrictEqual(['a', 'b', 'c', 'd', 'e'].map((u) => m[u].path), ['Baby One More Time.txt', 'drafts/Song.txt', 'Vol/Song.txt', 'CON_.txt', 'Ends with dot.txt']);
+    assert.deepStrictEqual(await s.rescan(), { added: 0, changed: 0, removed: 0 });
+  },
+  async writeFailsAfterRename() {
+    const fs = makeMemFs(), s = create(fs), n = mk('a', 'A', 'one');
+    await s.putNote(n);
+    const write = fs.write; fs.write = async (p, t) => { if (!p.startsWith('.')) throw new Error('locked'); return write(p, t); };
+    n.title = 'B'; n.body = 'two';
+    await assert.rejects(s.putNote(n));
+    fs.write = write; n.body = 'three'; await s.putNote(n);
+    const visible = Object.entries(fs.files()).filter(([p]) => !p.startsWith('.'));
+    assert.deepStrictEqual(visible, [['B.txt', 'three']]);
+    assert.strictEqual((await s.allNotes()).length, 1);
+  },
+  async outsideChangeKeptBeforeOverwrite() {
+    const fs = makeMemFs(), s = create(fs), n = mk('a', 'Verse', 'mine');
+    await s.putNote(n);
+    fs.touch('Verse.txt', 'synced from my other PC');
+    n.body = 'mine!'; await s.putNote(n);
+    assert.strictEqual(fs.files()['Verse.txt'], 'mine!');
+    assert.strictEqual((await s.versions('a'))[0].body, 'synced from my other PC');
+  },
 };
 (async () => {
   for (const [name, fn] of Object.entries(cases)) { try { await fn(); } catch (e) { console.error('FAIL ' + name); throw e; } }

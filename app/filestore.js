@@ -16,7 +16,12 @@ const FIELDS = ['title', 'isPinned', 'createdAt', 'updatedAt', 'kind', 'folder',
 
 function create(fs) {
   const { TextExport, NotebookBackup } = lib();
-  const safe = (s, fallback) => TextExport.fileName(s || '', fallback).split('..').join(' ').trim();
+  // A name Windows will keep as given: no leading dots (those files are hidden from the list), no trailing dots or
+  // spaces (Windows drops them), and no device names such as CON or NUL.
+  const safe = (s, fallback) => {
+    const t = TextExport.fileName(s || '', fallback).split('..').join(' ').trim().replace(/^[.\s]+/, '').replace(/[.\s]+$/, '');
+    return !t ? fallback : /^(con|prn|aux|nul|com[1-9]|lpt[1-9])$/i.test(t) ? t + '_' : t;
+  };
   let queue = Promise.resolve();
   const run = (fn) => { const p = queue.then(fn); queue = p.catch(() => {}); return p; };
   let state = null; // uid -> { uid, path, mtime, body, ...FIELDS }
@@ -94,7 +99,14 @@ function create(fs) {
       await load();
       const e = state.get(n.uid), path = await targetPath(e, n), body = String(n.body || '');
       let mtime = e && e.mtime, at = e ? e.path : path;
-      if (e && e.path !== path) { try { mtime = await fs.rename(e.path, path); at = path; } catch (_) { /* name taken since we looked: keep the old file */ } }
+      if (e && e.path !== path) {
+        try { mtime = await fs.rename(e.path, path); at = path; e.path = path; e.mtime = mtime; await saveMeta(); } catch (_) { /* name taken since we looked: keep the old file */ }
+      }
+      if (e && e.body !== body) {
+        // Text that reached the file from elsewhere (another app, a sync) since we last read it goes to history first.
+        const disk = await fs.read(at);
+        if (disk != null && clean(disk) !== e.body && clean(disk) !== body) await pushVersion({ uid: n.uid, title: e.title, body: clean(disk), date: Date.now() });
+      }
       if (!e || e.body !== body) mtime = await fs.write(at, body);
       const next = Object.assign(e || { uid: n.uid }, { path: at, mtime, body });
       for (const k of FIELDS) next[k] = k === 'tags' ? (n.tags || []).slice() : n[k];

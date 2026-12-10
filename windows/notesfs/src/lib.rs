@@ -21,7 +21,12 @@ pub fn resolve(root: &Path, rel: &str) -> Result<PathBuf, String> {
     }
     let mut out = root.to_path_buf();
     for part in rel.split('/') {
-        if part.is_empty() || part == "." || part == ".." {
+        if part.is_empty() || part == "." || part == ".." || part.ends_with('.') || part.ends_with(' ') {
+            return refuse();
+        }
+        // Windows device names, with or without an extension, never name a real file.
+        let stem = part.split('.').next().unwrap_or("").to_ascii_lowercase();
+        if matches!(stem.as_str(), "con" | "prn" | "aux" | "nul") || ((stem.starts_with("com") || stem.starts_with("lpt")) && stem.len() == 4 && stem.as_bytes()[3].is_ascii_digit() && stem.as_bytes()[3] != b'0') {
             return refuse();
         }
         out.push(part);
@@ -139,6 +144,9 @@ mod tests {
         let root = temp_root();
         for bad in ["../x.txt", "/x.txt", "C:/x.txt", "a\\..\\..\\x", ".scheme/../../x", "", "a//b.txt", "./a.txt"] {
             assert!(resolve(&root, bad).is_err(), "should refuse {bad:?}");
+        }
+        for bad in [".. /x.txt", "Vol./x.txt", "a /x.txt", "CON.txt", "nul", "Album/aux.txt", "com1.md", "x.txt."] {
+            assert!(resolve(&root, bad).is_err(), "should refuse Windows-unsafe {bad:?}");
         }
         for good in ["Album 1/Verse.txt", ".scheme/notes.json", ".scheme/history/a.json"] {
             let p = resolve(&root, good).unwrap();
