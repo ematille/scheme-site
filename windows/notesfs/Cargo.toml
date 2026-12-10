@@ -1,0 +1,8 @@
+[package]
+name = "notesfs"
+version = "0.1.0"
+edition = "2021"
+description = "File operations for Scheme's notes folder, limited to paths inside it."
+
+[dependencies]
+serde = { version = "1", features = ["derive"] }
