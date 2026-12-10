@@ -718,11 +718,16 @@ const LOOKBACK = 4, MAX_WINDOW = 24, PALETTE = 12;
 function makeEngine(dictBuffer, extrasJSON) {
   const dict = decodeDictionary(dictBuffer);
   const resolver = makeResolver(dict, extrasJSON);
-  const tables = makeTables(4.5, 3.0);
-  const matcher = makeMatcher(resolver, tables);
+  const SENS = { strict: [5.0, 3.5], balanced: [4.5, 3.0], loose: [4.0, 2.5] };
+  const cache = {};
+  function setup(sens) {
+    if (!cache[sens]) { const t = makeTables(...SENS[sens]); cache[sens] = { tables: t, matcher: makeMatcher(resolver, t) }; }
+    return cache[sens];
+  }
 
   function analyze(text, opts) {
-    opts = Object.assign({ keyOnly: false }, opts || {});
+    opts = Object.assign({ keyOnly: false, endOnly: false, sensitivity: 'balanced', detectSlant: true, detectMultiWord: true }, opts || {});
+    const { tables, matcher } = setup(SENS[opts.sensitivity] ? opts.sensitivity : 'balanced');
     const lines = parseSong(text);
     const placed = new Map();
     for (const l of lines) if (l.kind === 'lyric') placed.set(l.index, matcher.placeLine(l));
@@ -739,14 +744,23 @@ function makeEngine(dictBuffer, extrasJSON) {
       const window = windowIdx.flatMap(i => placed.get(i) || []);
       links = links.concat(matcher.links(window, target));
     });
-    links = links.filter(l => !(l.kind === 'slant' && l.a.length === 1 && l.isInternal));
-    return assemble(lines, placed, links, opts);
+    links = links.filter(l => {
+      if (l.kind === 'slant' && !opts.detectSlant) return false;
+      if (l.kind === 'multiWord' && !opts.detectMultiWord) return false;
+      if (l.kind === 'slant' && l.a.length === 1 && l.isInternal && opts.sensitivity !== 'loose') return false;
+      return true;
+    });
+    return assemble(lines, placed, links, opts, tables, matcher);
   }
 
-  function assemble(lines, placed, links, opts) {
+  function assemble(lines, placed, links, opts, tables, matcher) {
     const byRef = new Map();
     for (const list of placed.values()) for (const p of list) byRef.set(p.ref, p);
     let fams = groupFamilies(links, tables);
+    if (opts.endOnly) {
+      fams = fams.map(f => Object.assign({}, f, { members: f.members.filter(r => (byRef.get(r) ? byRef.get(r).fromEnd : Infinity) < 3) }))
+        .filter(f => f.members.length >= 2);
+    }
     if (opts.keyOnly) {
       const spans = new Set();
       for (const l of links) {
