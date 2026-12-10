@@ -27,6 +27,23 @@ h1{font:600 clamp(40px,7vw,68px)/1.04 Fraunces,Georgia,serif;letter-spacing:-.02
 .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px;max-width:1040px;margin:0 auto}
 .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:22px}
 .card h3{margin:0 0 6px;font-size:18px}.card p{margin:0;color:var(--sub);font-size:15px;line-height:1.55}
+.try{max-width:940px;margin:0 auto 56px}.try h2{font:600 32px Fraunces,Georgia,serif;margin:0 0 6px;text-align:center}.try .sub{text-align:center;color:var(--sub);margin:0 0 20px;font-size:16px}
+#t-tabs{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-bottom:12px}
+#t-tabs button{font:500 14px Inter,system-ui,sans-serif;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:999px;padding:7px 14px;cursor:pointer}
+#t-tabs button[aria-selected=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.tbox{background:var(--card);border:1px solid var(--line);border-radius:16px;overflow:hidden}.tbox.loading{opacity:.6}
+.thead{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:12px 18px;border-bottom:1px solid var(--line);font-size:14px;color:var(--sub);align-items:center}
+.thead select{font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:3px 6px}
+.ted{display:flex;height:420px;font:18px/1.6 Fraunces,Georgia,serif}
+#t-gut{margin:0;width:34px;flex:none;padding:16px 0;overflow:hidden;text-align:center;color:var(--sub);font:600 14px/28.8px ui-monospace,Menlo,monospace}
+.tp{position:relative;flex:1;min-width:0}
+#t-back,#t-in{position:absolute;inset:0;margin:0;padding:16px 16px 16px 4px;border:0;font:inherit;line-height:28.8px;white-space:pre;overflow:auto;letter-spacing:0;tab-size:4}
+#t-back{pointer-events:none;color:transparent;overflow:hidden}#t-back mark{color:transparent;border-radius:5px;padding:0}
+#t-in{background:transparent;color:var(--ink);resize:none;outline:none;caret-color:var(--ink)}
+.tfoot{padding:12px 18px;border-top:1px solid var(--line);display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;font-size:14px;color:var(--sub)}
+#t-scheme{font:600 15px ui-monospace,Menlo,monospace;color:var(--ink)}
+.try .fine{text-align:center;color:var(--sub);font-size:13px;margin:12px 0 0}
+@media(max-width:640px){.ted{font-size:16px;height:360px}}
 footer{text-align:center;color:var(--sub);font-size:15px;padding:56px 0 40px}footer a{color:inherit}
 </style>
 <div class="wrap">
@@ -34,11 +51,18 @@ footer{text-align:center;color:var(--sub);font-size:15px;padding:56px 0 40px}foo
 <div class="hero">
 <h1>Write. See every <span class="hl a">rhyme</span> <span class="hl b">light up</span>.</h1>
 <p class="lead">A notebook that finds the rhymes as you type, and gives each one its own color.</p>
+<p class="note" style="margin-top:-8px;margin-bottom:22px;font-size:16px">Your words, your voice. Tools that help you write, not tools that write for you.</p>
 <div class="cta"><a class="btn" href="https://github.com/yersty/scheme-site/releases/latest/download/Scheme-mac.zip">Download for Mac</a><span>Free · Mac with Apple Silicon or Intel, macOS 14 or later · iPhone and iPad coming</span></div>
 <p class="note">First time opening: unzip, drag Scheme to Applications, then right-click it and choose Open. If macOS blocks it, go to System Settings, Privacy &amp; Security, and click Open Anyway. The app isn't notarized yet; that needs Apple's paid developer program.</p>
 <p class="note"><a href="mailto:hello@ematille.com?subject=Notify%20me%20about%20Scheme">Get notified</a> when the iPhone and iPad version is out. Scheme is free; if it helps you, you can <a href="https://ko-fi.com/ematille">chip in on Ko-fi</a> toward the Apple developer fee.</p>
 </div>
 <div class="stage"><img class="shot" src="shot.jpg" alt="Scheme on Mac with rhymes highlighted in color" width="1200" height="750"><img class="phone" src="phone.jpg" alt="Scheme on iPhone" width="480" height="927"></div>
+<section class="try" id="try"><h2>Try it</h2><p class="sub">The same rhyme engine, running right here in your browser. Pick a poem or paste your own.</p>
+<div id="t-tabs" role="tablist"></div>
+<div class="tbox loading" id="t-box"><div class="thead"><span id="t-by"></span><label>Show <select id="t-mode"><option value="key">key rhymes</option><option value="all">all rhymes</option></select></label></div>
+<div class="ted"><pre id="t-gut" aria-hidden="true"></pre><div class="tp"><div id="t-back" aria-hidden="true"></div><textarea id="t-in" spellcheck="false" aria-label="Text to analyze"></textarea></div></div>
+<div class="tfoot"><span id="t-stat"></span><span><span id="t-form"></span> <span id="t-scheme"></span></span></div></div>
+<p class="fine">Letters on the left mark each line's end rhyme: lines with the same letter rhyme. This is a lighter version of the Mac app, and nothing you type leaves this page.</p></section>
 <div class="grid">
 <div class="card"><h3>Hears the sound</h3><p>Rhymes match by sound, not spelling. Slant rhymes, stretched vowels and phrases that rhyme across words.</p></div>
 <div class="card"><h3>Sounds like</h3><p>Type a name or word and get phrases that sound like it, for punchlines and wordplay.</p></div>
@@ -46,4 +70,5 @@ footer{text-align:center;color:var(--sub);font-size:15px;padding:56px 0 40px}foo
 </div>
 <footer><a href="https://ko-fi.com/ematille">Support Scheme</a> · <a href="privacy.html">Privacy</a> · <a href="mailto:hello@ematille.com">Contact</a></footer>
 </div>
+<script src="engine.js"></script><script src="try.js"></script>
 </html>
