@@ -376,7 +376,12 @@ function noteMenu(anchor) {
 }
 function init() {
   rhythmInit();
-  { const g = $('getapp'); if (!NATIVE && settings.macNote !== false && /Macintosh|Mac OS X/.test(navigator.userAgent) && !(navigator.maxTouchPoints > 1)) g.hidden = false; $('getappX').onclick = () => { g.hidden = true; settings.macNote = false; saveSettings(); }; }
+  { // In the browser on a Mac or Windows PC, mention the free app for that computer once, until dismissed.
+    const g = $('getapp'), ua = navigator.userAgent, dismissed = settings.appNote === false || settings.macNote === false;
+    const mac = /Macintosh|Mac OS X/.test(ua) && !(navigator.maxTouchPoints > 1), win = /Windows NT/.test(ua);
+    if (win) g.querySelector('span').innerHTML = 'Like it? There\'s also a free Windows app. <a href="https://github.com/ematille/scheme-site/releases/latest/download/Scheme-windows-setup.exe" rel="noopener">Get it for Windows</a>';
+    if (!NATIVE && !dismissed && (mac || win)) g.hidden = false;
+    $('getappX').onclick = () => { g.hidden = true; settings.appNote = false; saveSettings(); }; }
   $('modeSeg').innerHTML = MODES.map(([k, l]) => `<button data-m="${k}" aria-pressed="${settings.display === k}">${l}</button>`).join('');
   $('modeSeg').onclick = (e) => { const b = e.target.closest('[data-m]'); if (!b) return; settings.display = b.dataset.m; saveSettings(); $('modeSeg').querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', x === b)); render(); };
   $('newBtn').onclick = (e) => showMenu(e.currentTarget, Object.entries(KINDS).map(([k, l]) => ({ label: 'New ' + l.toLowerCase(), run: () => newNote(k) })));
