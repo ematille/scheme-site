@@ -254,7 +254,7 @@ async function boot() {
   init();
   notes = await Store.allNotes();
   if (!notes.length) {
-    const n = { uid: uid(), title: 'Sample note', body: "# edit anything and watch the colors follow\nI keep a notebook full of colors in the dark\nevery line I write is aiming for the mark\nthey told me slow it down, I kept on getting faster\npatience on the page, I turned it into a master", isPinned: false, createdAt: Date.now(), updatedAt: Date.now(), kind: 'song', folder: '', tags: [] };
+    const n = { uid: uid(), title: 'We Wear the Mask', body: "We wear the mask that grins and lies,\nIt hides our cheeks and shades our eyes,\nThis debt we pay to human guile;\nWith torn and bleeding hearts we smile,\nAnd mouth with myriad subtleties.\nWhy should the world be over-wise,\nIn counting all our tears and sighs?\nNay, let them only see us, while\nWe wear the mask.\nWe smile, but, O great Christ, our cries\nTo thee from tortured souls arise.\nWe sing, but oh the clay is vile\nBeneath our feet, and long the mile;\nBut let the world dream otherwise,\nWe wear the mask!", isPinned: false, createdAt: Date.now(), updatedAt: Date.now(), kind: 'song', folder: '', tags: [] };
     notes = [n]; await Store.putNote(n);
   }
   renderFilter(); renderList(); await open(visible()[0].uid);
