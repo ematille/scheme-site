@@ -1,4 +1,4 @@
-<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; img-src 'self' data:; font-src 'self' https://fonts.gstatic.com; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'"><meta name="referrer" content="no-referrer">
 <title>Scheme: hear your words in color</title>
 <meta name="description" content="Scheme finds every rhyme as you write and gives each family its own color. Slant rhymes, multi-word rhymes and stretched vowels. Free for Mac, and in your browser.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -18,7 +18,7 @@ h1{font:600 clamp(40px,7vw,68px)/1.04 Fraunces,Georgia,serif;letter-spacing:-.02
 .cta{display:flex;gap:14px;justify-content:center;align-items:center;flex-wrap:wrap}
 .btn{background:var(--ink);color:var(--bg);padding:14px 26px;border-radius:999px;text-decoration:none;font-weight:600}
 .note{max-width:560px;margin:14px auto 0;font-size:14px;line-height:1.5;color:var(--sub)}.note a{color:inherit}
-.btn.ghost{background:transparent;color:var(--ink);border:1.5px solid var(--ink)}
+.btn.ghost{background:transparent;color:var(--ink);border:1.5px solid var(--ink)}.btn.soft{background:transparent;color:var(--sub);padding:14px 12px;font-weight:500}.btn.soft:hover{color:var(--ink)}
 .cta span{color:var(--sub);font-size:15px;flex-basis:100%;text-align:center}
 .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px;max-width:1040px;margin:0 auto}
 .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:22px}
@@ -38,12 +38,14 @@ h1{font:600 clamp(40px,7vw,68px)/1.04 Fraunces,Georgia,serif;letter-spacing:-.02
 .page{flex:1;min-width:0;padding:22px 26px 0;display:flex;flex-direction:column}
 .ntitle{font:700 34px/1.1 Fraunces,Georgia,serif;margin:0 0 4px;letter-spacing:-.01em}
 .meta{font:13px Inter,sans-serif;color:#8a8577;margin-bottom:14px;min-height:20px}
-.ed{position:relative;flex:1;display:flex;min-height:0;font:19px/1.65 Fraunces,Georgia,serif}
+.ed{position:relative;flex:1;display:flex;align-items:flex-start;min-height:0;overflow-y:auto;overflow-x:hidden;font:19px/1.65 Fraunces,Georgia,serif}
 .gut{margin:0;width:26px;flex:none;padding:0;overflow:hidden;text-align:left;color:#9a9484;font:600 13px/31.35px ui-monospace,Menlo,monospace}
-.tp{position:relative;flex:1;min-width:0}
+.tp{position:relative;flex:1;min-width:0;min-height:100%}
 .back,.ed textarea{position:absolute;inset:0;margin:0;padding:0 0 40px;border:0;font:inherit;line-height:inherit;white-space:pre;overflow:auto;tab-size:4;letter-spacing:0}
 .back{pointer-events:none;color:transparent;overflow:hidden}.back mark{color:transparent;border-radius:6px;padding:0}
 .ed textarea{background:transparent;color:#222226;resize:none;outline:none;caret-color:#222226;scrollbar-width:thin}
+/* One scroller (.ed) carries the gutter, the text and the colors, so they move together. */
+.ed textarea{position:relative;inset:auto;display:block;width:100%;box-sizing:border-box;overflow-y:hidden;overflow-x:auto}
 .app-phone{position:absolute;right:0;bottom:0;width:27%;min-width:236px;height:520px;background:var(--paper);border:7px solid #1b1b1f;border-radius:38px;box-shadow:0 22px 50px #0004;padding:44px 16px 0;display:flex;flex-direction:column;color:#222226;overflow:hidden}
 .island{position:absolute;top:9px;left:50%;transform:translateX(-50%);width:84px;height:24px;border-radius:14px;background:#1b1b1f}
 .phead{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;color:#4b6fb5;font:15px Inter,sans-serif}
@@ -63,7 +65,7 @@ footer{text-align:center;color:var(--sub);font-size:15px;padding:56px 0 40px}foo
 <h1>Write. See every <span class="hl a">rhyme</span> <span class="hl b">light up</span>.</h1>
 <p class="lead">Hear your words in color.</p>
 <p class="note" style="margin-top:-8px;margin-bottom:22px;font-size:16px">Your words, your voice. Tools that help you write, not tools that write for you.</p>
-<div class="cta"><a class="btn" href="https://github.com/yersty/scheme-site/releases/latest/download/Scheme-mac.zip">Download</a><a class="btn ghost" href="https://ko-fi.com/ematille">&#9829; Support on Ko-fi</a><span>Free for Mac · macOS 14 or later · iPhone and iPad coming<br><small>Tested on Apple silicon Macs. It should also run on Intel Macs, but I haven't been able to test that yet.</small><br>On Windows, Linux or a Chromebook? <a href="app/" style="color:inherit">Open Scheme in your browser</a></span></div>
+<div class="cta"><a class="btn" href="https://github.com/yersty/scheme-site/releases/latest/download/Scheme-mac.zip">Download for Mac</a><a class="btn ghost" href="app/">Open in your browser</a><a class="btn soft" href="https://ko-fi.com/ematille">&#9829; Support on Ko-fi</a><span>Free for Mac · macOS 14 or later · iPhone and iPad coming<br><small>Tested on Apple silicon Macs. It should also run on Intel Macs, but I haven't been able to test that yet.</small><br>On Windows, Linux or a Chromebook? The browser version works there too, with no download or account.</span></div>
 </div>
 <div class="stage" id="try">
 <div class="app-mac" data-start="mask">

@@ -81,18 +81,22 @@ The frumious Bandersnatch!"` },
       const f = r.stats.families;
       meta.textContent = r.stats.lines ? `${r.stats.lines} lines · ${f} rhyme ${f === 1 ? 'family' : 'families'}` + (opts.showScheme && r.scheme.text ? ` · ${r.scheme.text}` : '') : 'Type or paste anything';
     }
-    function sync() { back.scrollTop = ta.scrollTop; back.scrollLeft = ta.scrollLeft; if (gut) gut.scrollTop = ta.scrollTop; }
+    // The textarea grows to its text and the editor box scrolls, so the colors and gutter can't lag behind.
+    const ed = root.querySelector('.ed');
+    function fit() { const top = ed.scrollTop; ta.style.height = '0px'; ta.style.height = Math.max(ta.scrollHeight, ed.clientHeight) + 'px'; ed.scrollTop = top; }
+    function sync() { back.scrollLeft = ta.scrollLeft; }
     function show(key) {
       if (v.key === 'own') v.own = ta.value;
       v.key = key;
       ta.value = key === 'own' ? v.own : POEMS[key].text;
       title.textContent = key === 'own' ? 'Untitled' : POEMS[key].title;
       root.querySelectorAll('[data-k]').forEach((b) => b.setAttribute('aria-current', b.dataset.k === key));
-      ta.scrollTop = 0; render(); sync();
+      ed.scrollTop = 0; render(); fit(); sync();
       if (key === 'own') ta.focus({ preventScroll: true });
     }
     root.querySelectorAll('[data-k]').forEach((b) => b.addEventListener('click', () => show(b.dataset.k)));
-    let timer; ta.addEventListener('input', () => { clearTimeout(timer); timer = setTimeout(render, 60); });
+    let timer; ta.addEventListener('input', () => { fit(); clearTimeout(timer); timer = setTimeout(render, 60); });
+    new ResizeObserver(fit).observe(ed);
     ta.addEventListener('scroll', sync);
     show(opts.start);
     views.push({ render });

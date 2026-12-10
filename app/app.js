@@ -4,7 +4,7 @@
 const { TextExport, Tags, VersionPolicy, NotebookBackup, Palette, Themes } = SchemeLib;
 const Store = SchemeStore;
 const $ = (id) => document.getElementById(id);
-const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
 const KINDS = { song: 'Rhyme note', note: 'Plain note', journal: 'Journal' };
 const MODES = [['key', 'Key'], ['full', 'All'], ['endOnly', 'End'], ['off', 'Off']];
 const FONTS = [['serif', 'Serif (Literata)', 'Literata,Georgia,serif'], ['sans', 'Sans (Inter)', 'Inter,system-ui,sans-serif'], ['mono', 'Mono (JetBrains Mono)', '"JetBrains Mono",Consolas,monospace'], ['courier', 'Courier Prime', '"Courier Prime","Courier New",monospace'], ['georgia', 'Georgia', 'Georgia,serif']];
@@ -60,7 +60,7 @@ function renderFilter() {
 }
 function renderList() {
   const ul = $('list'); const items = visible();
-  ul.innerHTML = items.map((n) => `<li data-id="${n.uid}" aria-selected="${current && current.uid === n.uid}"><span class="when">${new Date(n.updatedAt).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}</span><b>${n.isPinned ? '&#128204; ' : ''}${esc(n.title.trim() || 'Untitled')}</b><small>${esc(preview(n)) || '&nbsp;'}</small></li>`).join('') ||
+  ul.innerHTML = items.map((n) => `<li data-id="${esc(n.uid)}" aria-selected="${current && current.uid === n.uid}"><span class="when">${new Date(n.updatedAt).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}</span><b>${n.isPinned ? '&#128204; ' : ''}${esc(n.title.trim() || 'Untitled')}</b><small>${esc(preview(n)) || '&nbsp;'}</small></li>`).join('') ||
     '<li style="cursor:default"><small>No notes here yet.</small></li>';
 }
 async function open(id, focus) {
