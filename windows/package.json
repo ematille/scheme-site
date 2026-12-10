@@ -1,0 +1,13 @@
+{
+  "name": "scheme-windows",
+  "private": true,
+  "description": "Scheme for Windows: the browser version of Scheme in a Tauri window, with notes as text files.",
+  "scripts": {
+    "web": "node build-web.mjs",
+    "build": "npm run web && tauri build",
+    "test": "node ../app/test/filestore.test.js && node ../app/test/lib.test.js && cargo test -p notesfs"
+  },
+  "devDependencies": {
+    "@tauri-apps/cli": "^2"
+  }
+}
