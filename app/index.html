@@ -1,0 +1,37 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Scheme</title><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="../icon.png"><link rel="apple-touch-icon" href="../icon.png">
+<meta name="theme-color" content="#fbf7ef"><link rel="stylesheet" href="app.css">
+<body class="loading">
+<div class="app" id="app">
+<aside class="side" id="side">
+  <div class="sidetop"><div class="brand"><img src="../icon.png" alt="">Scheme</div>
+    <div class="sidebtns"><button id="newBtn" class="icon" title="New note" aria-label="New note">+</button><button id="setBtn" class="icon" title="Settings" aria-label="Settings">&#9881;</button></div></div>
+  <input id="search" type="search" placeholder="Search notes" aria-label="Search notes">
+  <select id="filter" aria-label="Filter notes"></select>
+  <ul id="list" class="list"></ul>
+  <div class="sidefoot"><button id="importBtn" class="link">Import text files…</button><button id="backupBtn" class="link">Back up all notes…</button><span id="lastBackup"></span></div>
+</aside>
+<main class="main" id="main">
+  <div class="toolbar" id="toolbar">
+    <button id="menuBtn" class="icon only-narrow" aria-label="Notes">&#9776;</button>
+    <div class="seg" id="modeSeg" role="group" aria-label="Highlighting"></div>
+    <span class="spacer"></span>
+    <button id="flowBtn" class="tbtn" title="Flow and scheme">Scheme</button>
+    <select id="kindSel" aria-label="Type"></select>
+    <button id="moreBtn" class="icon" title="Note options" aria-label="Note options">&#8943;</button>
+  </div>
+  <div class="empty" id="empty"><h2>No note open</h2><p>Pick a note, or start a new one.</p><button class="primary" id="emptyNew">New note</button></div>
+  <section class="page" id="page" hidden>
+    <input id="title" class="ntitle" placeholder="Title" aria-label="Title" spellcheck="false">
+    <div class="meta" id="meta"></div>
+    <div class="ed" id="ed"><div class="back" id="back" aria-hidden="true"></div><textarea id="body" spellcheck="true" aria-label="Note text"></textarea></div>
+  </section>
+</main>
+</div>
+<menu id="moreMenu" class="menu" hidden></menu>
+<dialog id="dlg"><form method="dialog" class="dlghead"><h3 id="dlgTitle"></h3><button class="link" value="x">Done</button></form><div id="dlgBody" class="dlgbody"></div></dialog>
+<input type="file" id="fileIn" accept=".txt,.md,text/plain,text/markdown" multiple hidden>
+<div id="printArea" class="printarea"></div>
+<div id="toast" class="toast" hidden></div>
+<script src="../engine.js"></script><script src="lib.js"></script><script src="store.js"></script><script src="app.js"></script>
+</html>
