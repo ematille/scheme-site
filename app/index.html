@@ -1,4 +1,4 @@
-<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'"><meta name="referrer" content="no-referrer">
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self' ipc: http://ipc.localhost; object-src 'none'; base-uri 'none'; form-action 'none'"><meta name="referrer" content="no-referrer">
 <title>Scheme</title><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="../favicon-32.png" sizes="32x32" type="image/png"><link rel="shortcut icon" href="../favicon.ico"><link rel="apple-touch-icon" href="../apple-touch-icon.png">
 <meta name="theme-color" content="#fbf7ef"><link rel="stylesheet" href="app.css">
 <body class="loading">
@@ -49,5 +49,5 @@
 <input type="file" id="fileIn" accept=".txt,.md,text/plain,text/markdown" multiple hidden>
 <div id="printArea" class="printarea"></div>
 <div id="toast" class="toast" hidden></div>
-<script src="../engine.js"></script><script src="rhythm.js"></script><script src="lib.js"></script><script src="store.js"></script><script src="app.js"></script>
+<script src="../engine.js"></script><script src="rhythm.js"></script><script src="lib.js"></script><script src="filestore.js"></script><script src="store.js"></script><script src="app.js"></script>
 </html>

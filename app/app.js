@@ -3,6 +3,7 @@
 'use strict';
 const { TextExport, Tags, VersionPolicy, NotebookBackup, Palette, Themes } = SchemeLib;
 const Store = SchemeStore;
+const NATIVE = !!(globalThis.SchemeApp && SchemeApp.native), TAURI = globalThis.__TAURI__; // true inside the Windows app
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
 const KINDS = { song: 'Rhyme note', note: 'Plain note', journal: 'Journal' };
@@ -26,6 +27,7 @@ function applyTheme() {
   r.setProperty('--size', settings.size + 'px'); r.setProperty('--lh', settings.lineSpacing); r.setProperty('--pw', settings.pageWidth + 'px');
   document.querySelector('meta[name=theme-color]').content = page;
   document.documentElement.style.colorScheme = dark ? 'dark' : 'light';
+  if (NATIVE) TAURI.window.getCurrentWindow().setTheme(dark ? 'dark' : 'light').catch(() => {});
 }
 sys.addEventListener('change', () => { applyTheme(); render(); });
 
@@ -71,11 +73,11 @@ async function open(id, focus) {
   if (current) { $('title').value = current.title; $('body').value = current.body; fit(); $('ed').scrollTop = 0; if (focus) ($('title').value ? $('body') : $('title')).focus(); }
   render(); renderList();
 }
-let saveTimer;
+let saveTimer, unsaved = false, leaving = false;
 function touch() {
   if (!current) return;
-  current.title = $('title').value; current.body = $('body').value; current.updatedAt = Date.now();
-  clearTimeout(saveTimer); saveTimer = setTimeout(async () => { await Store.putNote(current); await recordHistory(current, false); renderList(); renderFilter(); }, 500);
+  current.title = $('title').value; current.body = $('body').value; current.updatedAt = Date.now(); unsaved = true;
+  clearTimeout(saveTimer); saveTimer = setTimeout(async () => { unsaved = false; await Store.putNote(current); await recordHistory(current, false); renderList(); renderFilter(); }, 500);
 }
 async function recordHistory(n, force) {
   if (!n || !n.body) return;
@@ -239,7 +241,16 @@ function showMenu(anchor, items) {
 document.addEventListener('mousedown', (e) => { const m = $('moreMenu'); if (!m.hidden && !m.contains(e.target) && e.target.id !== 'moreBtn') m.hidden = true; });
 function dialog(title, build) { $('dlgTitle').textContent = title; const b = $('dlgBody'); b.innerHTML = ''; build(b); const d = $('dlg'); if (!d.open) d.showModal(); }
 function toast(msg) { const t = $('toast'); t.textContent = msg; t.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => (t.hidden = true), 2600); }
-function download(name, data, type) { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([data], { type })); a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); }
+// In the Windows app a Save dialog takes the place of a download. Resolves false if the person cancels.
+async function download(name, data, type, quiet) {
+  if (NATIVE) {
+    const bytes = typeof data === 'string' ? new TextEncoder().encode(data) : new Uint8Array(data);
+    const ok = await TAURI.core.invoke('save_file', { name, bytes: Array.from(bytes) }).catch(() => { toast('Could not save the file'); return false; });
+    if (ok && !quiet) toast('Saved'); return ok;
+  }
+  browserDownload(name, data, type); return true;
+}
+function browserDownload(name, data, type) { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([data], { type })); a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); }
 
 function settingsDialog() {
   dialog('Settings', (b) => {
@@ -254,14 +265,21 @@ function settingsDialog() {
       <div class="row"><label>Font</label><select data-k="font">${FONTS.map((f) => `<option value="${f[0]}" ${settings.font === f[0] ? 'selected' : ''}>${f[1]}</option>`).join('')}</select></div>
       <div class="row"><label>Highlights</label><select data-k="hl">${[['soft', 'Soft fill'], ['underline', 'Underline'], ['bold', 'Bold fill']].map((o) => `<option value="${o[0]}" ${settings.hl === o[0] ? 'selected' : ''}>${o[1]}</option>`).join('')}</select></div>
       ${rng('Text size', 'size', 14, 32, 1)}${rng('Line spacing', 'lineSpacing', 1.1, 2.0, 0.05, (v) => (+v).toFixed(2))}${rng('Page width', 'pageWidth', 480, 1000, 20)}
-      <div class="hdr">Your notes</div><div class="note">Everything is stored in this browser on this device. Back up often: use Back up all notes in the sidebar. A backup is one zip of plain text files. Locked notes are left out.</div>
-      <div class="hdr">About</div><div class="note">Scheme for the web · version 0.1<br>Pronunciations come from the CMU Pronouncing Dictionary, © Carnegie Mellon University. Literata, Inter, JetBrains Mono and Courier Prime are open fonts under the SIL Open Font License.</div>`;
+      <div class="hdr">Your notes</div>${NATIVE ? `<div class="row"><label>Notes folder</label><span class="val" id="rootPath"></span></div>
+      <div class="row"><label></label><span><button id="openRoot" class="link">Open folder</button><button id="pickRoot" class="link">Change folder…</button></span></div>
+      <div class="note">Each note is a plain text file in this folder, so any app can open it, and OneDrive or Dropbox can sync it. Changing the folder moves nothing: Scheme reads the notes in the new folder.</div>`
+      : '<div class="note">Everything is stored in this browser on this device. Back up often: use Back up all notes in the sidebar. A backup is one zip of plain text files. Locked notes are left out.</div>'}
+      <div class="hdr">About</div><div class="note">${NATIVE ? 'Scheme for Windows · version <span id="appVer"></span>' : 'Scheme for the web · version 0.1'}<br>Pronunciations come from the CMU Pronouncing Dictionary, © Carnegie Mellon University. Literata, Inter, JetBrains Mono and Courier Prime are open fonts under the SIL Open Font License.</div>`;
     b.oninput = b.onchange = (e) => {
       const k = e.target.dataset.k; if (!k) return;
       const v = e.target.type === 'checkbox' ? e.target.checked : e.target.type === 'range' ? +e.target.value : e.target.value;
       settings[k] = v; const out = $('v-' + k); if (out) out.textContent = k === 'lineSpacing' ? v.toFixed(2) : v; saveSettings(); applyTheme(); render();
     };
-    b.onclick = (e) => { const t = e.target.closest('[data-theme]'); if (!t) return; settings.theme = t.dataset.theme; saveSettings(); applyTheme(); render(); b.querySelectorAll('[data-theme]').forEach((x) => x.setAttribute('aria-pressed', x === t)); };
+    if (NATIVE) { Store.root().then((r) => { $('rootPath').textContent = r; }); TAURI.app.getVersion().then((v) => { $('appVer').textContent = v; }).catch(() => {}); }
+    b.onclick = (e) => {
+      if (e.target.id === 'openRoot') { TAURI.core.invoke('open_notes_root').catch(() => toast('Could not open the folder')); return; }
+      if (e.target.id === 'pickRoot') { changeNotesFolder(); return; }
+      const t = e.target.closest('[data-theme]'); if (!t) return; settings.theme = t.dataset.theme; saveSettings(); applyTheme(); render(); b.querySelectorAll('[data-theme]').forEach((x) => x.setAttribute('aria-pressed', x === t)); };
   });
 }
 async function historyDialog() {
@@ -306,10 +324,29 @@ function exportText(kind) {
   if (!current) return; const n = current, name = TextExport.fileName(n.title);
   if (kind === 'md') download(name + '.md', TextExport.markdown(n.title, n.body, n.kind === 'song'), 'text/markdown'); else download(name + '.txt', TextExport.plain(n.title, n.body), 'text/plain');
 }
-function backup() {
+async function backup() {
   const data = NotebookBackup.archive(notes.map((n) => ({ title: n.title, body: n.body, folder: n.folder, updatedAt: n.updatedAt, isLocked: false })));
-  download('Scheme backup ' + new Date().toISOString().slice(0, 10) + '.zip', data, 'application/zip');
-  settings.lastBackup = Date.now(); saveSettings(); showBackupInfo(); toast('Backup saved to your downloads');
+  if (!(await download('Scheme backup ' + new Date().toISOString().slice(0, 10) + '.zip', data, 'application/zip', true))) return;
+  settings.lastBackup = Date.now(); saveSettings(); showBackupInfo(); toast(NATIVE ? 'Backup saved' : 'Backup saved to your downloads');
+}
+// Windows app: save what's open, switch folders, and start again from the new folder's notes.
+async function saveOpenNote() { if (current && unsaved) { clearTimeout(saveTimer); unsaved = false; current.title = $('title').value; current.body = $('body').value; await Store.putNote(current); } }
+async function changeNotesFolder() {
+  await saveOpenNote(); if (current) await recordHistory(current, true);
+  const picked = await TAURI.core.invoke('pick_notes_root').catch(() => null);
+  if (picked) { leaving = true; location.reload(); }
+}
+// Windows app: pick up notes added, edited or deleted in the folder while Scheme was in the background.
+async function refreshFromDisk() {
+  await saveOpenNote();
+  const r = await Store.rescan(); if (!r.added && !r.changed && !r.removed) return;
+  const openId = current && current.uid; notes = await Store.allNotes();
+  current = notes.find((n) => n.uid === openId) || null;
+  if (current) {
+    if ($('title').value !== current.title) $('title').value = current.title;
+    if ($('body').value !== current.body) { $('body').value = current.body; fit(); render(); }
+  } else { const first = visible()[0]; await open(first ? first.uid : null); }
+  renderFilter(); renderList();
 }
 function showBackupInfo() { $('lastBackup').textContent = settings.lastBackup ? 'Last backup: ' + new Date(settings.lastBackup).toLocaleDateString() : 'Not backed up yet'; }
 async function importFiles(files) {
@@ -339,7 +376,7 @@ function noteMenu(anchor) {
 }
 function init() {
   rhythmInit();
-  { const g = $('getapp'); if (settings.macNote !== false && /Macintosh|Mac OS X/.test(navigator.userAgent) && !(navigator.maxTouchPoints > 1)) g.hidden = false; $('getappX').onclick = () => { g.hidden = true; settings.macNote = false; saveSettings(); }; }
+  { const g = $('getapp'); if (!NATIVE && settings.macNote !== false && /Macintosh|Mac OS X/.test(navigator.userAgent) && !(navigator.maxTouchPoints > 1)) g.hidden = false; $('getappX').onclick = () => { g.hidden = true; settings.macNote = false; saveSettings(); }; }
   $('modeSeg').innerHTML = MODES.map(([k, l]) => `<button data-m="${k}" aria-pressed="${settings.display === k}">${l}</button>`).join('');
   $('modeSeg').onclick = (e) => { const b = e.target.closest('[data-m]'); if (!b) return; settings.display = b.dataset.m; saveSettings(); $('modeSeg').querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', x === b)); render(); };
   $('newBtn').onclick = (e) => showMenu(e.currentTarget, Object.entries(KINDS).map(([k, l]) => ({ label: 'New ' + l.toLowerCase(), run: () => newNote(k) })));
@@ -356,8 +393,9 @@ function init() {
     if ((e.ctrlKey || e.metaKey) && e.shiftKey && e.key.toLowerCase() === 'n') { e.preventDefault(); newNote('note'); }
     if ((e.ctrlKey || e.metaKey) && e.shiftKey && e.key.toLowerCase() === 'j') { e.preventDefault(); newNote('journal'); }
   });
-  document.addEventListener('visibilitychange', () => { if (document.hidden && current) { Store.putNote(current); recordHistory(current, true); } });
-  addEventListener('beforeunload', () => { if (current) Store.putNote(current); });
+  if (NATIVE) addEventListener('focus', () => { refreshFromDisk().catch(() => {}); });
+  document.addEventListener('visibilitychange', () => { if (document.hidden && current && !leaving) { Store.putNote(current); recordHistory(current, true); } });
+  addEventListener('beforeunload', () => { if (current && !leaving) Store.putNote(current); });
   addEventListener('dragover', (e) => e.preventDefault()); addEventListener('drop', (e) => { e.preventDefault(); if (e.dataTransfer.files.length) importFiles([...e.dataTransfer.files]); });
   applyTheme(); showBackupInfo();
 }
@@ -371,7 +409,7 @@ async function boot() {
   renderFilter(); renderList(); await open(visible()[0].uid);
   document.body.classList.remove('loading');
   try { const [d, x] = await Promise.all([fetch('../cmudict.bin').then((r) => r.arrayBuffer()), fetch('../extras.json').then((r) => r.json())]); engine = SchemeEngine.makeEngine(d, x); render(); } catch (e) { $('meta').textContent = 'The rhyme engine could not load.'; }
-  if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => {});
+  if (!NATIVE && 'serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => {});
   navigator.storage && navigator.storage.persist && navigator.storage.persist();
 }
 boot();

@@ -1,4 +1,5 @@
-/* Notes and drafts live in this browser (IndexedDB). Nothing is sent anywhere. */
+/* Notes and drafts live in this browser (IndexedDB). Nothing is sent anywhere.
+   In the Windows app (window.__TAURI__), they live as text files in the notes folder instead: see filestore.js. */
 (function (root) {
 'use strict';
 const DB = 'scheme', VER = 1;
@@ -34,5 +35,13 @@ const Store = {
   addVersion: (v) => tx('versions', 'readwrite', (s) => wrap(s.add(v))),
   deleteVersions: (ids) => tx('versions', 'readwrite', (s) => Promise.all(ids.map((i) => wrap(s.delete(i))))),
 };
-root.SchemeStore = Store;
+const tauri = root.__TAURI__;
+root.SchemeApp = { native: !!tauri };
+if (tauri) {
+  const call = (cmd, args) => tauri.core.invoke(cmd, args);
+  root.SchemeStore = root.SchemeFileStore.create({
+    list: () => call('fs_list'), read: (path) => call('fs_read', { path }), write: (path, text) => call('fs_write', { path, text }),
+    rename: (from, to) => call('fs_rename', { from, to }), remove: (path) => call('fs_remove', { path }), root: () => call('notes_root'),
+  });
+} else root.SchemeStore = Store;
 })(globalThis);
