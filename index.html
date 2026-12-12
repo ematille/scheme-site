@@ -1,7 +1,8 @@
 <!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; img-src 'self' data:; font-src 'self' https://fonts.gstatic.com; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'"><meta name="referrer" content="no-referrer">
 <title>Scheme: a notebook that colors every rhyme</title><link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png"><link rel="shortcut icon" href="favicon.ico"><link rel="apple-touch-icon" href="apple-touch-icon.png">
-<meta name="description" content="Scheme finds every rhyme as you write and gives each family its own color. Slant rhymes, multi-word rhymes and stretched vowels. Free for Mac, and in your browser."><meta property="og:type" content="website"><meta property="og:site_name" content="Scheme"><meta property="og:title" content="Scheme: see every rhyme light up"><meta property="og:description" content="A free notebook that colors every rhyme as you write. For Mac and in your browser. Your notes stay on your device."><meta property="og:url" content="https://ematille.com/"><meta property="og:image" content="https://ematille.com/og.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="Scheme: a notebook that colors every rhyme as you write"><meta name="twitter:card" content="summary_large_image">
+<meta name="description" content="Scheme finds every rhyme as you write and gives each family its own color. Slant rhymes, multi-word rhymes and stretched vowels. Free for Mac, and in your browser."><meta property="og:type" content="website"><meta property="og:site_name" content="Scheme"><meta property="og:title" content="Scheme: see every rhyme light up"><meta property="og:description" content="A free notebook that colors every rhyme as you write. For Mac and in your browser. Your notes stay on your device."><meta property="og:url" content="https://ematille.com/scheme/"><meta property="og:image" content="https://ematille.com/scheme/og.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="Scheme: a notebook that colors every rhyme as you write"><meta name="twitter:card" content="summary_large_image">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="/shared/bar.css"><script src="/shared/bar.js" defer></script>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:wght@400;600;700&family=Inter:wght@400;500;600&display=swap">
 <style>
 :root{color-scheme:light dark;--bg:#f4efe3;--ink:#222226;--sub:#5b5b61;--card:#fffaf0;--line:#e2dac8;--a:#9cc8ff88;--b:#ffb4a899}
@@ -60,13 +61,14 @@ h1{font:600 clamp(40px,7vw,68px)/1.04 Fraunces,Georgia,serif;letter-spacing:-.02
 .more{max-width:760px;margin:56px auto 0;padding:0 20px}.more h2{font-size:26px;margin:0 0 10px}.more p,.more li{color:var(--sub);font-size:17px;line-height:1.55}.more ul{padding-left:20px;margin:8px 0 0}.more a{color:inherit}.more .btns{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
 footer{text-align:center;color:var(--sub);font-size:15px;padding:56px 0 40px}footer a{color:inherit}
 </style>
+<div id="ematille-bar" data-tool="scheme"></div>
 <div class="wrap">
 <nav><div class="brand"><img src="icon.png" alt="">Scheme</div><a href="mailto:hello@ematille.com">hello@ematille.com</a></nav>
 <div class="hero">
 <h1>Write. See every <span class="hl a">rhyme</span> <span class="hl b">light up</span>.</h1>
 <p class="lead">A notebook that colors every rhyme as you write.</p>
 <p class="note" style="margin-top:-8px;margin-bottom:22px;font-size:16px">Your words, your voice. Tools that help you write, not tools that write for you.</p>
-<div class="cta"><a class="btn" href="https://github.com/ematille/scheme-site/releases/latest/download/Scheme-mac.zip">Download for Mac</a><a class="btn ghost" href="app/">Open in your browser</a><a class="btn soft" href="https://ko-fi.com/ematille">&#9829; Support on Ko-fi</a><span>Free for Mac · macOS 14 or later · native iPhone and iPad apps coming<br>On Windows, Linux, a Chromebook, iPhone, iPad or Android? The browser version works on all of them, with no download or account.</span></div>
+<div class="cta"><a class="btn" href="https://github.com/ematille/scheme/releases/latest/download/Scheme-mac.zip">Download for Mac</a><a class="btn ghost" href="app/">Open in your browser</a><a class="btn soft" href="https://ko-fi.com/ematille">&#9829; Support on Ko-fi</a><span>Free for Mac · macOS 14 or later · native iPhone and iPad apps coming<br>On Windows, Linux, a Chromebook, iPhone, iPad or Android? The browser version works on all of them, with no download or account.</span></div>
 </div>
 <div class="stage" id="try">
 <div class="app-mac" data-start="mask">
@@ -94,7 +96,7 @@ footer{text-align:center;color:var(--sub);font-size:15px;padding:56px 0 40px}foo
 <section class="more" id="feedback">
 <h2>Tell me what to build next</h2>
 <p>Scheme is made by one person, and the people who write with it should steer it. If a rhyme was missed, two words were grouped that shouldn't be, or a feature would make you use it every day, say so. Honest criticism helps most.</p>
-<div class="btns"><a class="btn" href="https://github.com/ematille/scheme-site/issues/new">Share feedback or report a bug</a><a class="btn ghost" href="mailto:hello@ematille.com">Email me</a></div>
+<div class="btns"><a class="btn" href="https://github.com/ematille/scheme/issues/new">Share feedback or report a bug</a><a class="btn ghost" href="mailto:hello@ematille.com">Email me</a></div>
 </section>
 <section class="more" id="roadmap">
 <h2>Roadmap</h2>
@@ -106,7 +108,7 @@ footer{text-align:center;color:var(--sub);font-size:15px;padding:56px 0 40px}foo
 <p>The Mac app isn't notarized yet, because that needs Apple's $99 yearly developer membership. It's the one thing standing between Scheme and an easier install, and it's what the Ko-fi tips are for. No pressure: trying it and telling me what you think helps just as much. It's tested on Apple silicon Macs. It should also run on Intel Macs, but I haven't been able to test that yet. The browser version needs no install at all.</p>
 <div class="btns"><a class="btn ghost" href="https://ko-fi.com/ematille">&#9829; Support on Ko-fi</a></div>
 </section>
-<footer><a href="https://github.com/ematille/scheme-site#install-mac">Help opening</a> · <a href="https://ko-fi.com/ematille">Support Scheme</a> · <a href="#feedback">Feedback</a> · <a href="#roadmap">Roadmap</a> · <a href="privacy.html">Privacy</a> · <a href="mailto:hello@ematille.com">Contact</a></footer>
+<footer><a href="https://github.com/ematille/scheme#install-mac">Help opening</a> · <a href="https://ko-fi.com/ematille">Support Scheme</a> · <a href="#feedback">Feedback</a> · <a href="#roadmap">Roadmap</a> · <a href="/privacy.html">Privacy</a> · <a href="mailto:hello@ematille.com">Contact</a></footer>
 </div>
 <script src="engine.js"></script><script src="try.js"></script>
 </html>

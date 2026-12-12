@@ -173,6 +173,18 @@ const Themes = {
   midnight: { label: 'Midnight', scheme: 'dark', accent: hsb(0.50, 0.55, 0.90), page: () => hsb(0.62, 0.62, 0.17) },
 };
 
-const api = { TextExport, Tags, VersionPolicy, Zip, NotebookBackup, Palette, Themes, hsb };
+// ---------- MovedNotice (web only) ----------
+// One-time notice after the move from ematille.com/app/ to ematille.com/scheme/app/ (the old address adds ?moved=1).
+const MovedNotice = {
+  shouldShow(search, dismissed) {
+    return !dismissed && String(search).replace(/^\?/, '').split('&').includes('moved=1');
+  },
+  stripParam(search) {
+    const rest = String(search).replace(/^\?/, '').split('&').filter((p) => p && p !== 'moved=1');
+    return rest.length ? '?' + rest.join('&') : '';
+  },
+};
+
+const api = { TextExport, Tags, VersionPolicy, Zip, NotebookBackup, Palette, Themes, hsb, MovedNotice };
 if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.SchemeLib = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

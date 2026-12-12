@@ -3,9 +3,9 @@
 <p align="center"><b>Hear your words in color.</b></p>
 
 <p align="center">
-<a href="https://github.com/ematille/scheme-site/releases/latest/download/Scheme-mac.zip"><b>Download for Mac</b></a> ·
-<a href="https://ematille.com/app/">Open in your browser</a> ·
-<a href="https://ematille.com">Website</a> ·
+<a href="https://github.com/ematille/scheme/releases/latest/download/Scheme-mac.zip"><b>Download for Mac</b></a> ·
+<a href="https://ematille.com/scheme/app/">Open in your browser</a> ·
+<a href="https://ematille.com/scheme/">Website</a> ·
 <a href="https://ko-fi.com/ematille">Support on Ko-fi</a>
 </p>
 
@@ -24,7 +24,7 @@ Scheme is a notebook that finds every rhyme as you write and gives each rhyme fa
 
 ## Install (Mac)
 
-1. Download `Scheme-mac.zip` from the [latest release](https://github.com/ematille/scheme-site/releases/latest) and unzip it.
+1. Download `Scheme-mac.zip` from the [latest release](https://github.com/ematille/scheme/releases/latest) and unzip it.
 2. Drag Scheme to Applications.
 3. Right-click it and choose Open. If macOS blocks it, go to System Settings, Privacy & Security and click Open Anyway.
 
@@ -32,12 +32,12 @@ Requires macOS 14 or later. It has been tested on Apple Silicon Macs; it should 
 
 ## Windows, Linux and Chromebook
 
-Open [ematille.com/app](https://ematille.com/app/) in Chrome or Edge. It runs entirely in your browser, works offline after the first visit, and can be installed from the address bar like an app. Notes are stored in that browser on that device, so use Back up all notes now and then.
+Open [ematille.com/scheme/app](https://ematille.com/scheme/app/) in Chrome or Edge. It runs entirely in your browser, works offline after the first visit, and can be installed from the address bar like an app. Notes are stored in that browser on that device, so use Back up all notes now and then.
 
 iPhone and iPad versions are coming.
 
 ## Contact
 
-[hello@ematille.com](mailto:hello@ematille.com) · [Privacy](https://ematille.com/privacy.html)
+[hello@ematille.com](mailto:hello@ematille.com) · [Privacy](https://ematille.com/privacy.html#scheme) · More free tools: [ematille.com](https://ematille.com)
 
 This repository hosts the Scheme website and Mac releases.

@@ -21,3 +21,13 @@ assert.strictEqual(V.changedCharacters('hello world', 'hello brave world'), 6);
 assert.strictEqual(V.shouldSnapshot(null, 'x', null, Date.now()), true); assert.strictEqual(V.shouldSnapshot('a', 'a b', 0, 1000), false);
 assert.deepStrictEqual(V.lineDiff('a\nb', 'b\nc'), { added: 1, removed: 1, isEmpty: false });
 console.log('lib tests passed');
+
+// MovedNotice: shown once after the move from ematille.com/app to ematille.com/scheme/app
+{ const M = L.MovedNotice;
+  assert.strictEqual(M.shouldShow('?moved=1', false), true);
+  assert.strictEqual(M.shouldShow('?moved=1', true), false);
+  assert.strictEqual(M.shouldShow('', false), false);
+  assert.strictEqual(M.shouldShow('?a=1&moved=1', false), true);
+  assert.strictEqual(M.shouldShow('?moved=10', false), false);
+  assert.strictEqual(M.stripParam('?moved=1'), '');
+  assert.strictEqual(M.stripParam('?a=1&moved=1&b=2'), '?a=1&b=2'); }

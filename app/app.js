@@ -1,7 +1,7 @@
 /* Scheme for the web and Windows. Mirrors the Mac app: notes library, rhyme highlighting, scheme sheet, history, export, backup. */
 (function () {
 'use strict';
-const { TextExport, Tags, VersionPolicy, NotebookBackup, Palette, Themes } = SchemeLib;
+const { TextExport, Tags, VersionPolicy, NotebookBackup, Palette, Themes, MovedNotice } = SchemeLib;
 const Store = SchemeStore;
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
@@ -339,6 +339,8 @@ function noteMenu(anchor) {
 }
 function init() {
   rhythmInit();
+  { const m = $('moved'); if (MovedNotice.shouldShow(location.search, settings.movedNote === false)) m.hidden = false;
+    $('movedX').onclick = () => { m.hidden = true; settings.movedNote = false; saveSettings(); history.replaceState(null, '', location.pathname + MovedNotice.stripParam(location.search) + location.hash); }; }
   { const g = $('getapp'); if (settings.macNote !== false && /Macintosh|Mac OS X/.test(navigator.userAgent) && !(navigator.maxTouchPoints > 1)) g.hidden = false; $('getappX').onclick = () => { g.hidden = true; settings.macNote = false; saveSettings(); }; }
   $('modeSeg').innerHTML = MODES.map(([k, l]) => `<button data-m="${k}" aria-pressed="${settings.display === k}">${l}</button>`).join('');
   $('modeSeg').onclick = (e) => { const b = e.target.closest('[data-m]'); if (!b) return; settings.display = b.dataset.m; saveSettings(); $('modeSeg').querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', x === b)); render(); };
